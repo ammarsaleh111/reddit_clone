@@ -17,11 +17,30 @@ export interface ApiUser {
   createdAt: string;
 }
 
+export interface ApiProfile {
+  id: string;
+  username: string;
+  avatar: string | null;
+  bio: string | null;
+  createdAt: string;
+}
+
+export interface UpdateProfileInput {
+  username: string;
+  bio: string;
+  avatar: string | null;
+}
+
 interface AuthResponse {
   success: boolean;
   data: {
     user: ApiUser;
   };
+}
+
+interface ProfileResponse {
+  success: boolean;
+  data: { profile: ApiProfile };
 }
 
 export function getApiErrorMessage(error: unknown, fallback: string): string {
@@ -66,6 +85,22 @@ export async function logout(): Promise<void> {
 
 export async function getCurrentUser(): Promise<ApiUser> {
   const response = await api.get<AuthResponse>("/auth/me");
+
+  return response.data.data.user;
+}
+
+export async function getProfile(username: string): Promise<ApiProfile> {
+  const response = await api.get<ProfileResponse>(
+    `/users/${encodeURIComponent(username)}`,
+  );
+
+  return response.data.data.profile;
+}
+
+export async function updateCurrentProfile(
+  profile: UpdateProfileInput,
+): Promise<ApiUser> {
+  const response = await api.patch<AuthResponse>("/users/me", profile);
 
   return response.data.data.user;
 }

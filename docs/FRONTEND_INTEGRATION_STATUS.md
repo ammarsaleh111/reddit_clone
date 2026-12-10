@@ -9,6 +9,8 @@
 - Authentication uses the backend HttpOnly `community.sid` cookie through Axios
   with `withCredentials: true`.
 - Protected routes wait for session verification before showing account settings.
+- Public profile lookup reads the user's username, avatar, bio, and join date
+  from MongoDB. Authenticated users can update those profile fields in settings.
 - Backend error messages and validation messages are displayed on login and
   registration forms.
 - The frontend Vite development server proxies `/api` to
@@ -46,13 +48,13 @@ results or local follow state.
 | `POST` | `/api/auth/login` | Login |
 | `POST` | `/api/auth/logout` | Logout |
 | `GET` | `/api/auth/me` | Session restoration |
+| `GET` | `/api/users/:username` | Public profile |
+| `PATCH` | `/api/users/me` | Update authenticated user's username, bio, and avatar |
 
 ## Backend endpoints still required
 
 The backend currently does not expose endpoints for:
 
-- Public user profile lookup by username
-- Profile updates for username, avatar, or bio
 - Password changes
 - Followers/following lists and follow/unfollow actions
 - Posts, comments, communities, and profile activity

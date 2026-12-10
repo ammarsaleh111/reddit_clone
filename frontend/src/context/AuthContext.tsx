@@ -11,7 +11,9 @@ import {
   register as registerService,
   logout as logoutService,
   getCurrentUser,
+  updateCurrentProfile,
   type ApiUser,
+  type UpdateProfileInput,
 } from "../services/authservices";
 
 import type {
@@ -45,6 +47,7 @@ interface AuthContextType {
   ) => Promise<void>;
 
   logout: () => Promise<void>;
+  updateProfile: (profile: UpdateProfileInput) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(
@@ -128,6 +131,11 @@ export function AuthProvider({
     setUser(null);
   }
 
+  async function updateProfile(profile: UpdateProfileInput) {
+    const apiUser = await updateCurrentProfile(profile);
+    setUser(mapApiUser(apiUser));
+  }
+
   return (
     <AuthContext.Provider
       value={{
@@ -137,6 +145,7 @@ export function AuthProvider({
         login,
         register,
         logout,
+        updateProfile,
       }}
     >
       {children}

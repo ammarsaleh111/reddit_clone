@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import {
   Calendar,
@@ -9,33 +9,75 @@ import {
   Search,
   Settings,
   Share2,
-  Users,
 } from "lucide-react";
 import { useAuth } from "../../../context/AuthContext";
-import { getApiErrorMessage } from "../../../services/authservices";
+import {
+  getApiErrorMessage,
+  getProfile,
+  type ApiProfile,
+} from "../../../services/authservices";
 
 type ActiveTab = "overview" | "posts" | "comments" | "communities";
 
 export default function ProfilePage() {
   const { username } = useParams<{ username: string }>();
-  const { user, isAuthenticated, logout } = useAuth();
+  const { user, isAuthenticated, isLoading, logout } = useAuth();
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState<ActiveTab>("overview");
   const [copiedLink, setCopiedLink] = useState(false);
   const [logoutError, setLogoutError] = useState<string | null>(null);
+  const [profile, setProfile] = useState<ApiProfile | null>(null);
+  const [profileError, setProfileError] = useState<string | null>(null);
+  const [isLoadingProfile, setIsLoadingProfile] = useState(true);
+  const profileUsername = username ?? user?.username;
 
-  const isOwnProfile =
-    Boolean(user) &&
-    (!username || user?.username.toLowerCase() === username.toLowerCase());
+  useEffect(() => {
+    let active = true;
 
-  if (!isOwnProfile || !user) {
+    async function loadProfile() {
+      setIsLoadingProfile(true);
+      setProfileError(null);
+      try {
+        const data = await getProfile(profileUsername ?? "");
+        if (active) setProfile(data);
+      } catch (error) {
+        if (active) {
+          setProfile(null);
+          setProfileError(getApiErrorMessage(error, "Unable to load this profile."));
+        }
+      } finally {
+        if (active) setIsLoadingProfile(false);
+      }
+    }
+
+    if (profileUsername) {
+      void loadProfile();
+    } else {
+      setIsLoadingProfile(false);
+      setProfile(null);
+      setProfileError("Sign in to view your profile.");
+    }
+
+    return () => {
+      active = false;
+    };
+  }, [profileUsername]);
+
+  if (isLoading || isLoadingProfile) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[#0B0D12] text-[#F3F4F8]">
+        Loading profile...
+      </div>
+    );
+  }
+
+  if (!profile) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[#0B0D12] px-4 text-[#F3F4F8]">
         <div className="w-full max-w-md rounded-2xl border border-[#252B38] bg-[#151923] p-8 text-center">
           <h1 className="text-xl font-semibold">Profile unavailable</h1>
           <p className="mt-2 text-sm text-[#A0A6B5]">
-            Public profile APIs are not implemented yet. Sign in to view your own
-            account profile.
+            {profileError}
           </p>
           <Link
             to={isAuthenticated ? "/profile" : "/login"}
@@ -48,10 +90,12 @@ export default function ProfilePage() {
     );
   }
 
-  const formattedDate = new Date(user.createdAt).toLocaleDateString("en-US", {
+  const formattedDate = new Date(profile.createdAt).toLocaleDateString("en-US", {
     month: "short",
     year: "numeric",
   });
+  const isOwnProfile =
+    Boolean(user) && user?.username.toLowerCase() === profile.username.toLowerCase();
 
   async function handleCopyProfileLink() {
     await navigator.clipboard?.writeText(window.location.href);
@@ -71,7 +115,7 @@ export default function ProfilePage() {
   return (
     <div className="min-h-screen bg-[#0B0D12] text-[#F3F4F8] antialiased">
       <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-[#252B38] bg-[#10131B]/90 px-4 backdrop-blur-xl lg:px-6">
-        <Link to="/profile" className="flex items-center gap-2.5">
+        <Link to="/" className="flex items-center gap-2.5">
           <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#292444] font-mono text-xs font-bold text-[#8B7CFF]">
             N
           </span>
@@ -85,14 +129,16 @@ export default function ProfilePage() {
             <Search size={14} />
             <span className="hidden sm:inline">Search</span>
           </Link>
-          <button
-            type="button"
-            onClick={handleLogout}
-            className="flex items-center gap-1.5 rounded-lg border border-[#252B38] bg-[#151923] px-3 py-1.5 text-xs text-[#A0A6B5] hover:border-[#F16B75]/50 hover:text-[#F16B75]"
-          >
-            <LogOut size={14} />
-            <span className="hidden sm:inline">Logout</span>
-          </button>
+          {isAuthenticated && (
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="flex items-center gap-1.5 rounded-lg border border-[#252B38] bg-[#151923] px-3 py-1.5 text-xs text-[#A0A6B5] hover:border-[#F16B75]/50 hover:text-[#F16B75]"
+            >
+              <LogOut size={14} />
+              <span className="hidden sm:inline">Logout</span>
+            </button>
+          )}
         </div>
       </header>
       {logoutError && (
@@ -118,53 +164,57 @@ export default function ProfilePage() {
               <LayoutGrid size={15} className="text-[#8B7CFF]" /> Profile
             </Link>
           </nav>
-          <div className="space-y-2 border-t border-[#252B38] pt-3">
-            <Link
-              to="/settings"
-              className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs text-[#A0A6B5] hover:bg-[#151923]"
-            >
-              <Settings size={15} /> Settings
-            </Link>
-          </div>
+          {isOwnProfile && (
+            <div className="space-y-2 border-t border-[#252B38] pt-3">
+              <Link
+                to="/settings"
+                className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs text-[#A0A6B5] hover:bg-[#151923]"
+              >
+                <Settings size={15} /> Settings
+              </Link>
+            </div>
+          )}
         </aside>
 
         <main className="min-w-0 flex-1 px-4 py-6 lg:px-8">
           <section className="rounded-2xl border border-[#252B38] bg-[#151923] p-6">
             <div className="flex flex-col justify-between gap-5 md:flex-row md:items-start">
               <div className="flex gap-4">
-                {user.avatar ? (
+                {profile.avatar ? (
                   <img
-                    src={user.avatar}
-                    alt={user.username}
+                    src={profile.avatar}
+                    alt={profile.username}
                     className="h-20 w-20 rounded-full border-2 border-[#8B7CFF]/50 object-cover"
                   />
                 ) : (
                   <div className="flex h-20 w-20 items-center justify-center rounded-full border-2 border-[#8B7CFF]/50 bg-[#1B2030] text-2xl font-bold uppercase text-[#8B7CFF]">
-                    {user.username.slice(0, 2)}
+                    {profile.username.slice(0, 2)}
                   </div>
                 )}
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <h1 className="text-xl font-bold">{user.username}</h1>
+                    <h1 className="text-xl font-bold">{profile.username}</h1>
                   </div>
                   <div className="mt-1 flex items-center gap-2 text-xs text-[#737B8D]">
-                    <span className="font-mono text-[#A0A6B5]">@{user.username}</span>
+                    <span className="font-mono text-[#A0A6B5]">@{profile.username}</span>
                     <span>•</span>
                     <Calendar size={12} />
                     Joined {formattedDate}
                   </div>
                   <p className="mt-3 max-w-2xl text-sm leading-relaxed text-[#A0A6B5]">
-                    {user.bio || "No bio has been added yet."}
+                    {profile.bio || "No bio has been added yet."}
                   </p>
                 </div>
               </div>
               <div className="flex items-center gap-2">
-                <Link
-                  to="/settings/profile"
-                  className="flex items-center gap-1.5 rounded-lg border border-[#252B38] bg-[#1B2030] px-3.5 py-2 text-xs font-semibold hover:border-[#8B7CFF]"
-                >
-                  <Edit3 size={14} className="text-[#8B7CFF]" /> Edit Profile
-                </Link>
+                {isOwnProfile && (
+                  <Link
+                    to="/settings/profile"
+                    className="flex items-center gap-1.5 rounded-lg border border-[#252B38] bg-[#1B2030] px-3.5 py-2 text-xs font-semibold hover:border-[#8B7CFF]"
+                  >
+                    <Edit3 size={14} className="text-[#8B7CFF]" /> Edit Profile
+                  </Link>
+                )}
                 <button
                   type="button"
                   onClick={handleCopyProfileLink}

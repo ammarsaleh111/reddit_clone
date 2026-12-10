@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   ArrowLeft,
@@ -15,9 +15,34 @@ import { useAuth } from "../../../context/AuthContext";
 import { getApiErrorMessage } from "../../../services/authservices";
 
 export default function SettingsPage() {
-  const { user, logout } = useAuth();
+  const { user, logout, updateProfile } = useAuth();
   const navigate = useNavigate();
   const [logoutError, setLogoutError] = useState<string | null>(null);
+  const [username, setUsername] = useState(user?.username ?? "");
+  const [bio, setBio] = useState(user?.bio ?? "");
+  const [avatar, setAvatar] = useState(user?.avatar ?? "");
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [saveSuccess, setSaveSuccess] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+
+  async function handleSaveProfile(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setIsSaving(true);
+    setSaveError(null);
+    setSaveSuccess(false);
+    try {
+      await updateProfile({
+        username,
+        bio,
+        avatar: avatar.trim() || null,
+      });
+      setSaveSuccess(true);
+    } catch (error) {
+      setSaveError(getApiErrorMessage(error, "Unable to save profile changes."));
+    } finally {
+      setIsSaving(false);
+    }
+  }
 
   async function handleLogout() {
     try {
@@ -66,7 +91,7 @@ export default function SettingsPage() {
             Profile & Security Parameters
           </h1>
           <p className="mt-2 text-sm text-[#c8c4d6]">
-            Your account data is read from the authenticated backend session.
+            Your profile is read from and saved to your account in the database.
           </p>
         </div>
 
@@ -97,35 +122,59 @@ export default function SettingsPage() {
                 <User size={19} className="text-[#c7bfff]" />
                 <h2 className="text-lg font-semibold">Public Profile Identity</h2>
               </div>
-              <p className="mt-1 text-xs text-[#c8c4d6]">
-                Profile editing will be enabled when the backend profile update endpoint exists.
-              </p>
-              <div className="mt-5 grid gap-4 md:grid-cols-2">
-                <label className="text-xs text-[#c8c4d6]">
-                  Username
-                  <input
-                    value={user?.username ?? ""}
-                    readOnly
-                    className="mt-2 w-full rounded-lg bg-[#1c1f28] px-3.5 py-2.5 font-mono text-sm text-[#e0e2ee] outline-none"
-                  />
-                </label>
-                <label className="text-xs text-[#c8c4d6]">
-                  Bio
-                  <textarea
-                    value={user?.bio ?? ""}
-                    readOnly
-                    rows={2}
-                    className="mt-2 w-full resize-none rounded-lg bg-[#1c1f28] px-3.5 py-2.5 text-sm text-[#e0e2ee] outline-none"
-                  />
-                </label>
-              </div>
-              <button
-                type="button"
-                disabled
-                className="mt-5 flex items-center gap-2 rounded-lg bg-[#272a32] px-4 py-2 text-xs font-semibold text-[#928f9f]"
-              >
-                <Save size={14} /> Save Profile Changes (API unavailable)
-              </button>
+              <form onSubmit={handleSaveProfile}>
+                <div className="mt-5 grid gap-4 md:grid-cols-2">
+                  <label className="text-xs text-[#c8c4d6]">
+                    Username
+                    <input
+                      value={username}
+                      onChange={(event) => setUsername(event.target.value)}
+                      minLength={3}
+                      maxLength={30}
+                      required
+                      className="mt-2 w-full rounded-lg bg-[#1c1f28] px-3.5 py-2.5 font-mono text-sm text-[#e0e2ee] outline-none"
+                    />
+                  </label>
+                  <label className="text-xs text-[#c8c4d6]">
+                    Avatar URL
+                    <input
+                      type="url"
+                      value={avatar}
+                      onChange={(event) => setAvatar(event.target.value)}
+                      maxLength={2048}
+                      placeholder="https://example.com/avatar.png"
+                      className="mt-2 w-full rounded-lg bg-[#1c1f28] px-3.5 py-2.5 text-sm text-[#e0e2ee] outline-none"
+                    />
+                  </label>
+                  <label className="text-xs text-[#c8c4d6] md:col-span-2">
+                    Bio
+                    <textarea
+                      value={bio}
+                      onChange={(event) => setBio(event.target.value)}
+                      rows={3}
+                      maxLength={500}
+                      className="mt-2 w-full resize-none rounded-lg bg-[#1c1f28] px-3.5 py-2.5 text-sm text-[#e0e2ee] outline-none"
+                    />
+                  </label>
+                </div>
+                <button
+                  type="submit"
+                  disabled={isSaving}
+                  className="mt-5 flex items-center gap-2 rounded-lg bg-[#272a32] px-4 py-2 text-xs font-semibold text-[#928f9f]"
+                >
+                  <Save size={14} /> {isSaving ? "Saving..." : "Save Profile Changes"}
+                </button>
+                {saveError && (
+                  <p role="alert" className="mt-3 text-xs text-[#ffb4ab]">
+                    {saveError}
+                  </p>
+                )}
+                {saveSuccess && (
+                  <p role="status" className="mt-3 text-xs text-emerald-400">
+                    Profile changes saved.
+                  </p>
+                )}
+              </form>
             </section>
 
             <section id="account-info" className="rounded-xl bg-[#181b24] p-6">
