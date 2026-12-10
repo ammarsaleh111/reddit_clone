@@ -104,3 +104,14 @@ export async function updateCurrentProfile(
 
   return response.data.data.user;
 }
+
+export async function requestPasswordChangeCode(): Promise<void> {
+  await api.post("/auth/password-change/request-otp");
+}
+
+export async function confirmPasswordChange(
+  code: string,
+  newPassword: string,
+): Promise<void> {
+  await api.post("/auth/password-change/confirm", { code, newPassword });
+}

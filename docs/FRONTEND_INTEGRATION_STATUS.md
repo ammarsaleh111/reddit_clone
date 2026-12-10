@@ -6,6 +6,10 @@
 - Registration uses `POST /api/auth/register`.
 - Session restoration uses `GET /api/auth/me`.
 - Logout uses `POST /api/auth/logout`.
+- Google sign-in starts at `GET /api/auth/google` and returns through the
+  configured Google OAuth callback.
+- Password changes require an emailed one-time code before the new password is
+  saved.
 - Authentication uses the backend HttpOnly `community.sid` cookie through Axios
   with `withCredentials: true`.
 - Protected routes wait for session verification before showing account settings.
@@ -48,14 +52,16 @@ results or local follow state.
 | `POST` | `/api/auth/login` | Login |
 | `POST` | `/api/auth/logout` | Logout |
 | `GET` | `/api/auth/me` | Session restoration |
+| `GET` | `/api/auth/google` | Start Google OAuth |
+| `GET` | `/api/auth/google/callback` | Complete Google OAuth |
+| `POST` | `/api/auth/password-change/request-otp` | Email password-change code |
+| `POST` | `/api/auth/password-change/confirm` | Verify code and change password |
 | `GET` | `/api/users/:username` | Public profile |
 | `PATCH` | `/api/users/me` | Update authenticated user's username, bio, and avatar |
 
 ## Backend endpoints still required
 
 The backend currently does not expose endpoints for:
-
-- Password changes
 - Followers/following lists and follow/unfollow actions
 - Posts, comments, communities, and profile activity
 - Search
@@ -73,16 +79,18 @@ state instead of claiming that data was saved.
 
 ## Validation
 
-The following commands pass:
+The frontend build/lint and backend build pass. Targeted backend lint passes
+for the changed auth files. Full backend lint still reports an unused `_next`
+parameter in the existing `src/middleware/errorHandler.ts`.
+
+The main build commands are:
 
 ```powershell
 cd frontend
 npm run build
-npm run lint
 
 cd ..\backend
 npm run build
-npm run lint
 ```
 
 Real registration, login, and session persistence require a running MongoDB

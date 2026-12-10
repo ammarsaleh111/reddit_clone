@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   Activity,
@@ -25,6 +25,12 @@ function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  useEffect(() => {
+    if (new URLSearchParams(location.search).has("oauthError")) {
+      setError("Google sign-in could not be completed. Please try again.");
+    }
+  }, [location.search]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -94,6 +100,21 @@ function LoginPage() {
               <span>{error}</span>
             </div>
           )}
+
+          <button
+            type="button"
+            onClick={() => window.location.assign("/api/auth/google")}
+            className="flex h-[50px] w-full items-center justify-center gap-3 rounded-lg border border-[#303646] bg-[#10131B] text-sm font-semibold text-white transition hover:border-[#8B7CFF]"
+          >
+            <span className="font-bold text-[#8B7CFF]">G</span>
+            Continue with Google
+          </button>
+
+          <div className="my-5 flex items-center gap-3 text-[10px] uppercase tracking-wider text-[#737B8D]">
+            <span className="h-px flex-1 bg-[#303646]" />
+            or continue with email
+            <span className="h-px flex-1 bg-[#303646]" />
+          </div>
 
           <form onSubmit={handleSubmit} className="space-y-5">
             {/* Email */}

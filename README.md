@@ -21,8 +21,15 @@ Initial project setup for a Reddit-inspired community platform.
 
 2. Copy `backend\.env.example` to `backend\.env`. The default URI uses the
    local MongoDB database `community_platform`.
+3. Configure Google OAuth and SMTP values in `backend\.env`:
+   - Create a Google OAuth web client and add the exact
+     `GOOGLE_REDIRECT_URI` value as an authorized redirect URI.
+   - Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`.
+   - Set `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, and optionally
+     `SMTP_FROM` to a mail provider that can send account verification email.
+   - Set `OTP_HASH_SECRET` to a random secret of at least 32 characters.
 
-3. Start the local MongoDB service and ensure it is listening on
+4. Start the local MongoDB service and ensure it is listening on
    `mongodb://localhost:27017`.
 
 ## Run
@@ -39,8 +46,10 @@ cd backend
 npm run dev
 ```
 
-The backend exposes only its minimal startup process at this stage. No
-application feature routes or business logic are included.
+The login page supports Google sign-in through the backend OAuth callback.
+Authenticated users can request an email verification code in Settings and
+use it to change their password. Email delivery and Google sign-in remain
+unavailable until their corresponding environment variables are configured.
 
 ## Build
 

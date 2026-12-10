@@ -66,7 +66,7 @@ export async function loginUser(input: LoginInput) {
     email: input.email,
   }).select("+passwordHash");
 
-  if (!user) {
+  if (!user || !user.passwordHash) {
     throw new AppError(401, "Invalid email or password");
   }
 

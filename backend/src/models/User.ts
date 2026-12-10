@@ -19,9 +19,9 @@ const userSchema = new Schema(
     },
     passwordHash: {
       type: String,
-      required: true,
       select: false,
     },
+    googleId: { type: String, select: false },
     role: {
       type: String,
       enum: ["user"],
@@ -42,6 +42,7 @@ const userSchema = new Schema(
 
 userSchema.index({ email: 1 }, { unique: true });
 userSchema.index({ username: 1 }, { unique: true });
+userSchema.index({ googleId: 1 }, { unique: true, sparse: true });
 
 export type UserDocument = InferSchemaType<typeof userSchema>;
 export const User = mongoose.model("User", userSchema);

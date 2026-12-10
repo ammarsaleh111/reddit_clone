@@ -12,7 +12,11 @@ import {
   User,
 } from "lucide-react";
 import { useAuth } from "../../../context/AuthContext";
-import { getApiErrorMessage } from "../../../services/authservices";
+import {
+  confirmPasswordChange,
+  getApiErrorMessage,
+  requestPasswordChangeCode,
+} from "../../../services/authservices";
 
 export default function SettingsPage() {
   const { user, logout, updateProfile } = useAuth();
@@ -24,6 +28,13 @@ export default function SettingsPage() {
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saveSuccess, setSaveSuccess] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [passwordOtpSent, setPasswordOtpSent] = useState(false);
+  const [passwordCode, setPasswordCode] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmNewPassword, setConfirmNewPassword] = useState("");
+  const [passwordBusy, setPasswordBusy] = useState(false);
+  const [passwordError, setPasswordError] = useState<string | null>(null);
+  const [passwordMessage, setPasswordMessage] = useState<string | null>(null);
 
   async function handleSaveProfile(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -50,6 +61,45 @@ export default function SettingsPage() {
       navigate("/login", { replace: true });
     } catch (error) {
       setLogoutError(getApiErrorMessage(error, "Unable to sign out. Please try again."));
+    }
+  }
+
+  async function handleRequestPasswordCode() {
+    setPasswordBusy(true);
+    setPasswordError(null);
+    setPasswordMessage(null);
+    try {
+      await requestPasswordChangeCode();
+      setPasswordOtpSent(true);
+      setPasswordMessage(`A verification code was sent to ${user?.email}.`);
+    } catch (error) {
+      setPasswordError(getApiErrorMessage(error, "Unable to send a verification code."));
+    } finally {
+      setPasswordBusy(false);
+    }
+  }
+
+  async function handlePasswordChange(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setPasswordError(null);
+    setPasswordMessage(null);
+    if (newPassword !== confirmNewPassword) {
+      setPasswordError("The new passwords do not match.");
+      return;
+    }
+
+    setPasswordBusy(true);
+    try {
+      await confirmPasswordChange(passwordCode, newPassword);
+      setPasswordOtpSent(false);
+      setPasswordCode("");
+      setNewPassword("");
+      setConfirmNewPassword("");
+      setPasswordMessage("Your password has been changed.");
+    } catch (error) {
+      setPasswordError(getApiErrorMessage(error, "Unable to change your password."));
+    } finally {
+      setPasswordBusy(false);
     }
   }
 
@@ -200,15 +250,78 @@ export default function SettingsPage() {
                 <h2 className="text-lg font-semibold">Password & Authentication</h2>
               </div>
               <p className="mt-2 text-sm text-[#c8c4d6]">
-                Password and session management endpoints are not implemented yet.
+                Verify your email address before choosing a new password.
               </p>
               <button
                 type="button"
-                disabled
-                className="mt-5 flex items-center gap-2 rounded-lg bg-[#272a32] px-4 py-2 text-xs font-semibold text-[#928f9f]"
+                onClick={handleRequestPasswordCode}
+                disabled={passwordBusy}
+                className="mt-5 flex items-center gap-2 rounded-lg bg-[#484264] px-4 py-2 text-xs font-semibold text-white disabled:opacity-50"
               >
-                <Lock size={14} /> Change Password (Unavailable)
+                <Lock size={14} />
+                {passwordBusy ? "Sending..." : "Send code to account email"}
               </button>
+              {passwordOtpSent && (
+                <form onSubmit={handlePasswordChange} className="mt-5 grid gap-4 md:max-w-xl">
+                  <label className="text-xs text-[#c8c4d6]">
+                    Email verification code
+                    <input
+                      value={passwordCode}
+                      onChange={(event) => setPasswordCode(event.target.value)}
+                      inputMode="numeric"
+                      autoComplete="one-time-code"
+                      pattern="[0-9]{6}"
+                      minLength={6}
+                      maxLength={6}
+                      required
+                      className="mt-2 w-full rounded-lg bg-[#1c1f28] px-3.5 py-2.5 font-mono text-sm text-[#e0e2ee] outline-none"
+                    />
+                  </label>
+                  <label className="text-xs text-[#c8c4d6]">
+                    New password
+                    <input
+                      type="password"
+                      value={newPassword}
+                      onChange={(event) => setNewPassword(event.target.value)}
+                      autoComplete="new-password"
+                      minLength={8}
+                      maxLength={128}
+                      required
+                      className="mt-2 w-full rounded-lg bg-[#1c1f28] px-3.5 py-2.5 text-sm text-[#e0e2ee] outline-none"
+                    />
+                  </label>
+                  <label className="text-xs text-[#c8c4d6]">
+                    Confirm new password
+                    <input
+                      type="password"
+                      value={confirmNewPassword}
+                      onChange={(event) => setConfirmNewPassword(event.target.value)}
+                      autoComplete="new-password"
+                      minLength={8}
+                      maxLength={128}
+                      required
+                      className="mt-2 w-full rounded-lg bg-[#1c1f28] px-3.5 py-2.5 text-sm text-[#e0e2ee] outline-none"
+                    />
+                  </label>
+                  <button
+                    type="submit"
+                    disabled={passwordBusy}
+                    className="flex items-center justify-center gap-2 rounded-lg bg-[#272a32] px-4 py-2 text-xs font-semibold text-[#e0e2ee] disabled:opacity-50"
+                  >
+                    {passwordBusy ? "Changing password..." : "Verify code and change password"}
+                  </button>
+                </form>
+              )}
+              {passwordError && (
+                <p role="alert" className="mt-3 text-xs text-[#ffb4ab]">
+                  {passwordError}
+                </p>
+              )}
+              {passwordMessage && (
+                <p role="status" className="mt-3 text-xs text-emerald-400">
+                  {passwordMessage}
+                </p>
+              )}
             </section>
 
             <section id="privacy-data" className="rounded-xl bg-[#181b24] p-6">
