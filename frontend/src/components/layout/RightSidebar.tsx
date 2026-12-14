@@ -18,12 +18,11 @@ export function RightSidebar({
   return (
     <aside
       aria-label="Community directory and feed stats"
+      className="nexus-context"
       style={{
         position: "sticky",
         top: "1rem",
         alignSelf: "start",
-        display: "grid",
-        gap: "1rem",
         paddingTop: "0.875rem",
       }}
     >

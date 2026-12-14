@@ -125,7 +125,7 @@ export function Feed({
           </p>
           <p className="nexus-body" style={{ margin: "0.4rem 0 0", fontSize: "0.8125rem" }}>
             {apiUnavailable
-              ? "Waiting for GET /api/posts to be mounted on the backend."
+              ? "The feed is currently unavailable."
               : "No posts matched the active filter."}
           </p>
         </div>

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { AppLayout } from "../../components/layout/AppLayout";
 import { useAuth } from "../../context/AuthContext";
@@ -41,6 +41,7 @@ export default function HomePage() {
   const navigate = useNavigate();
 
   const [posts, setPosts] = useState<FeedPost[]>([]);
+  const pendingVotes = useRef(new Set<string>());
   const [communities, setCommunities] = useState<FeedCommunity[]>([]);
   const [joinedIds, setJoinedIds] = useState<Record<string, boolean>>({});
   const [activeMode, setActiveMode] = useState<FeedMode>("for-you");
@@ -98,20 +99,29 @@ export default function HomePage() {
       return;
     }
 
-    const previous = posts;
+    const previous = posts.find((post) => post._id === postId);
+    if (!previous || previous.userVote === nextVote || pendingVotes.current.has(postId)) return;
+
+    const optimisticScore = previous.score + nextVote - previous.userVote;
+    pendingVotes.current.add(postId);
     setPosts((current) =>
       current.map((post) => {
         if (post._id !== postId) return post;
-        const delta = nextVote - post.userVote;
-        return { ...post, score: post.score + delta, userVote: nextVote };
+        return { ...post, score: optimisticScore, userVote: nextVote };
       })
     );
 
     try {
       await voteOnPost(postId, nextVote);
     } catch (err) {
-      setPosts(previous);
+      setPosts((current) => current.map((post) =>
+        post._id === postId && post.userVote === nextVote && post.score === optimisticScore
+          ? { ...post, score: previous.score, userVote: previous.userVote }
+          : post
+      ));
       setErrorMessage(getApiErrorMessage(err, "Failed to update vote."));
+    } finally {
+      pendingVotes.current.delete(postId);
     }
   }
 

@@ -1,5 +1,5 @@
-import { useState, type ReactNode } from "react";
-import { Menu } from "lucide-react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Menu, X } from "lucide-react";
 import type {
   FeedCommunity,
   FeedMode,
@@ -36,22 +36,51 @@ export function AppLayout({
   children,
 }: AppLayoutProps) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const menuButton = useRef<HTMLButtonElement>(null);
+  const closeButton = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!mobileNavOpen) return;
+
+    closeButton.current?.focus();
+    const mobile = window.matchMedia("(max-width: 767px)");
+    function closeOnDesktop() {
+      if (!mobile.matches) setMobileNavOpen(false);
+    }
+    mobile.addEventListener("change", closeOnDesktop);
+    return () => mobile.removeEventListener("change", closeOnDesktop);
+  }, [mobileNavOpen]);
+
+  function closeMobileNav() {
+    if (!mobileNavOpen) return;
+    setMobileNavOpen(false);
+    menuButton.current?.focus();
+  }
 
   return (
-    <div className="nexus-shell">
+    <div className="nexus-shell" onKeyDown={(event) => {
+      if (event.key === "Escape") closeMobileNav();
+    }}>
       {mobileNavOpen && (
-        <div
-          onClick={() => setMobileNavOpen(false)}
-          style={{
-            position: "fixed",
-            inset: 0,
-            zIndex: 80,
-            background: "rgba(0, 0, 0, 0.6)",
-          }}
+        <button
+          type="button"
+          tabIndex={-1}
+          aria-label="Dismiss navigation menu"
+          className="nexus-nav-backdrop"
+          onClick={closeMobileNav}
         />
       )}
 
-      <div className={mobileNavOpen ? "nexus-sidebar is-open" : "nexus-sidebar"}>
+      <div id="nexus-primary-navigation" className={mobileNavOpen ? "nexus-sidebar is-open" : "nexus-sidebar"}>
+        <button
+          type="button"
+          ref={closeButton}
+          aria-label="Close navigation menu"
+          className="nexus-mobile-menu-btn nexus-drawer-close"
+          onClick={closeMobileNav}
+        >
+          <X size={18} />
+        </button>
         <LeftSidebar
           activeMode={activeMode}
           selectedCommunity={selectedCommunity}
@@ -59,11 +88,11 @@ export function AppLayout({
           onSelectMode={(mode) => {
             onSelectCommunity(null);
             onSelectMode(mode);
-            setMobileNavOpen(false);
+            closeMobileNav();
           }}
           onSelectCommunity={(name) => {
             onSelectCommunity(name);
-            setMobileNavOpen(false);
+            closeMobileNav();
           }}
         />
       </div>
@@ -72,18 +101,12 @@ export function AppLayout({
         <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
           <button
             type="button"
+            ref={menuButton}
             aria-label="Open navigation menu"
+            aria-controls="nexus-primary-navigation"
+            aria-expanded={mobileNavOpen}
             className="nexus-mobile-menu-btn"
-            onClick={() => setMobileNavOpen((prev) => !prev)}
-            style={{
-              alignItems: "center",
-              justifyContent: "center",
-              padding: "0.55rem",
-              borderRadius: "0.5rem",
-              border: "1px solid var(--color-border)",
-              background: "var(--color-surface)",
-              color: "var(--color-content)",
-            }}
+            onClick={() => setMobileNavOpen(true)}
           >
             <Menu size={18} />
           </button>

@@ -94,13 +94,6 @@ interface PostsApiResponse {
   };
 }
 
-interface CommunitiesSearchResponse {
-  success: boolean;
-  data: {
-    communities: FeedCommunity[];
-  };
-}
-
 export interface FetchPostsResult {
   posts: FeedPost[];
   apiUnavailable: boolean;
@@ -323,17 +316,7 @@ export async function fetchFeedPosts(params: {
 
 export async function fetchCommunities(): Promise<FeedCommunity[]> {
   const localComms = getLocalCommunities();
-  try {
-    const response = await api.get<CommunitiesSearchResponse>(
-      "/search/communities",
-      { params: { q: "c", limit: 10 } }
-    );
-    const remoteComms = response.data.data.communities ?? [];
-    const merged = [...localComms, ...remoteComms];
-    return merged.length > 0 ? merged : DEFAULT_SEED_COMMUNITIES;
-  } catch {
-    return localComms.length > 0 ? localComms : DEFAULT_SEED_COMMUNITIES;
-  }
+  return localComms.length > 0 ? localComms : DEFAULT_SEED_COMMUNITIES;
 }
 
 export async function createPost(payload: CreatePostPayload): Promise<FeedPost> {
@@ -409,20 +392,10 @@ export async function voteOnPost(
     return;
   }
 
-  try {
-    if (value === 0) {
-      await api.delete(`/votes/post/${postId}`);
-    } else {
-      await api.post("/votes", {
-        targetType: "post",
-        target: postId,
-        value,
-      });
-    }
-  } catch (error) {
-    if (axios.isAxiosError(error) && error.response?.status === 404) {
-      return;
-    }
-    throw error;
+  if (value === 0) {
+    await api.delete(`/votes/post/${encodeURIComponent(postId)}`);
+    return;
   }
+
+  await api.post("/votes", { targetType: "post", target: postId, value });
 }
