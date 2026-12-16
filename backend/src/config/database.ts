@@ -4,8 +4,10 @@ import mongoose from 'mongoose'
 let connectionPromise: Promise<void> | null = null
 
 export async function connectDatabase(uri: string): Promise<void> {
-  // Atlas SRV lookups may be refused by the host-provided DNS resolver.
-  setServers(['1.1.1.1', '8.8.8.8'])
+  if (process.platform === 'win32') {
+    // Atlas SRV lookups may be refused by the Windows host-provided resolver.
+    setServers(['1.1.1.1', '8.8.8.8'])
+  }
 
   if (mongoose.connection.readyState === 1) return
 

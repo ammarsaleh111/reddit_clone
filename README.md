@@ -65,7 +65,7 @@ Create the backend project first:
 - Add these environment variables in the backend project's settings:
   - `MONGODB_URI` — your MongoDB Atlas connection string.
   - `CLIENT_URL` — the exact frontend origin, for example
-    `https://clauddit-frontend.vercel.app` (no path or trailing slash).
+    `https://cludd-it.vercel.app` (no path or trailing slash).
   - Optional: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`,
     `GOOGLE_REDIRECT_URI`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`,
     `SMTP_PASSWORD`, `SMTP_FROM`, `OTP_HASH_SECRET`, `GEMINI_API_KEY`, and
@@ -86,10 +86,11 @@ Create a second Vercel project using the same repository:
 - Build Command: `npm run build`
 - Output Directory: `dist`
 - Set `VITE_API_URL` to `/api` (also the frontend's default).
-- In [`frontend/vercel.json`](./frontend/vercel.json), replace
-  `https://your-backend-project.vercel.app` with the backend project's
-  Production domain. This makes browser requests use the frontend origin while
-  Vercel proxies `/api/*` to the backend.
+- In [`frontend/vercel.json`](./frontend/vercel.json), make sure the `/api/*`
+  rewrite destination uses the backend project's stable Production domain. It
+  currently targets `https://cluddit-backend.vercel.app`; replace that origin if
+  your backend project has a different domain. This keeps browser requests on
+  the frontend origin while Vercel proxies `/api/*` to the backend.
 
 The proxy keeps authentication cookies first-party; do not set `VITE_API_URL`
 to the backend's cross-origin URL when using this configuration. The backend's
@@ -106,9 +107,13 @@ frontend previews against production data. For safe preview testing, configure
 a separate staging backend/Atlas database and a matching frontend origin and
 proxy target.
 
-Configure MongoDB Atlas network access for Vercel's backend outbound
-connections, and use a database user with only the permissions the app needs.
-Keep all credentials in Vercel environment settings, not in the repository.
+Vercel Functions do not have fixed outbound IPs by default. If Atlas IP access
+lists are enabled, configure [Vercel Static IPs](https://vercel.com/docs/networking/static-ips)
+or Secure Compute for the backend project, then add its egress IPs under
+[Atlas Network Access](https://www.mongodb.com/docs/atlas/security/ip-access-list/).
+Do not use `0.0.0.0/0` for production; it allows connections from anywhere. Use
+a database user with only the permissions the app needs, and keep all
+credentials in Vercel environment settings, not in the repository.
 
 ## Build locally
 
