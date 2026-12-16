@@ -2,6 +2,9 @@ import { Types, type PipelineStage } from "mongoose";
 import { z } from "zod";
 import { Community } from "../../models/Community.js";
 import { CommunityMember } from "../../models/CommunityMember.js";
+import { Post } from "../../models/Post.js";
+import { Comment } from "../../models/Comment.js";
+import { Vote } from "../../models/Vote.js";
 import { AppError } from "../../lib/AppError.js";
 import {
   cursorDateSchema,
@@ -20,6 +23,7 @@ import { isDuplicateKeyError } from "../../lib/mongoErrors.js";
 import type {
   CreateCommunityInput,
   ListCommunitiesQuery,
+  UpdateCommunityInput,
 } from "./community.validation.js";
 
 // ---------------------------------------------------------------------
@@ -440,6 +444,94 @@ export async function createCommunity(
     memberCount: 1,
     viewer: { isMember: true, isCreator: true, canModerate: true },
   };
+}
+
+export async function updateCommunity(
+  name: string,
+  auth: AuthContext,
+  input: UpdateCommunityInput,
+): Promise<CommunityDto> {
+  const community = await findCommunityByName(name);
+  if (
+    community.creator.toString() !== auth.userId &&
+    auth.role !== "admin"
+  ) {
+    throw new AppError(403, "You are not allowed to update this community.", "FORBIDDEN");
+  }
+
+  const nextName = input.name?.trim();
+  const normalizedName = nextName?.toLowerCase();
+  if (normalizedName && normalizedName !== community.normalizedName) {
+    const existing = await Community.exists({ normalizedName });
+    if (existing) {
+      throw new AppError(
+        409,
+        "That community name is already taken.",
+        "COMMUNITY_NAME_TAKEN",
+      );
+    }
+  }
+
+  const update: Record<string, unknown> = {};
+  if (nextName !== undefined) {
+    update.name = nextName;
+    update.normalizedName = normalizedName;
+  }
+  if (input.description !== undefined) {
+    update.description = input.description.trim();
+  }
+  if (input.iconUrl !== undefined) {
+    update.icon = input.iconUrl;
+  }
+
+  try {
+    await Community.updateOne({ _id: community._id }, { $set: update });
+  } catch (error) {
+    if (isDuplicateKeyError(error)) {
+      throw new AppError(
+        409,
+        "That community name is already taken.",
+        "COMMUNITY_NAME_TAKEN",
+      );
+    }
+    throw error;
+  }
+
+  return getCommunity(normalizedName ?? community.normalizedName, auth);
+}
+
+export async function deleteCommunity(
+  name: string,
+  auth: AuthContext,
+): Promise<void> {
+  const community = await findCommunityByName(name);
+  if (
+    community.creator.toString() !== auth.userId &&
+    auth.role !== "admin"
+  ) {
+    throw new AppError(403, "You are not allowed to delete this community.", "FORBIDDEN");
+  }
+
+  const posts = (await Post.find({ community: community._id })
+    .select("_id")
+    .lean()) as unknown as Array<{ _id: Types.ObjectId }>;
+  const postIds = posts.map((post) => post._id);
+  const comments = (await Comment.find({ post: { $in: postIds } })
+    .select("_id")
+    .lean()) as unknown as Array<{ _id: Types.ObjectId }>;
+
+  await Promise.all([
+    CommunityMember.deleteMany({ community: community._id }),
+    Comment.deleteMany({ post: { $in: postIds } }),
+    Vote.deleteMany({
+      $or: [
+        { targetType: "post", target: { $in: postIds } },
+        { targetType: "comment", target: { $in: comments.map((comment) => comment._id) } },
+      ],
+    }),
+    Post.deleteMany({ community: community._id }),
+  ]);
+  await Community.deleteOne({ _id: community._id });
 }
 
 // ---------------------------------------------------------------------

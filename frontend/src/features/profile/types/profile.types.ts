@@ -8,6 +8,8 @@ export interface UserProfile {
   followersCount: number;
   followingCount: number;
   postsCount: number;
+  commentsCount: number;
+  communitiesCount: number;
   isFollowing?: boolean;
 }
 
@@ -23,10 +25,10 @@ export interface ProfilePost {
 
 export interface ProfileComment {
   id: string;
-  body: string;
+  content: string;
   postId: string;
   postTitle: string;
-  communityName: string;
+  communityName: string | null;
   createdAt: string;
 }
 
@@ -34,6 +36,13 @@ export interface ProfileCommunity {
   id: string;
   name: string;
   description: string;
-  membersCount: number;
-  role: "MEMBER" | "ADMIN";
+  iconUrl: string | null;
+  memberCount: number;
+  joinedAt: string;
+}
+
+export interface ProfileConnection {
+  id: string;
+  username: string;
+  avatar: string | null;
 }

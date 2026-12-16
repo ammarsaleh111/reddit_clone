@@ -12,14 +12,26 @@ import {
   getFeed,
   getPost,
   listCommunityPosts,
+  listUserPosts,
   updatePost,
 } from "./post.service.js";
+import { summarizeUserPosts } from "./post-summary.service.js";
 
 export const createPostController: RequestHandler = asyncHandler(
   async (req, res) => {
     const auth = requireAuthContext(req);
     const input = createPostSchema.parse(req.body);
     const data = await createPost(String(req.params.name ?? ""), auth, input);
+
+    res.status(201).json({ data });
+  },
+);
+
+export const createProfilePostController: RequestHandler = asyncHandler(
+  async (req, res) => {
+    const auth = requireAuthContext(req);
+    const input = createPostSchema.parse(req.body);
+    const data = await createPost(null, auth, input);
 
     res.status(201).json({ data });
   },
@@ -72,5 +84,27 @@ export const listCommunityPostsController: RequestHandler = asyncHandler(
     );
 
     res.status(200).json(result);
+  },
+);
+
+export const listUserPostsController: RequestHandler = asyncHandler(
+  async (req, res) => {
+    const query = communityPostsQuerySchema.parse(req.query);
+    const result = await listUserPosts(
+      String(req.params.username ?? ""),
+      query,
+      req.auth,
+    );
+
+    res.status(200).json(result);
+  },
+);
+
+export const summarizeMyPostsController: RequestHandler = asyncHandler(
+  async (req, res) => {
+    const auth = requireAuthContext(req);
+    const data = await summarizeUserPosts(auth.userId);
+
+    res.status(200).json({ data });
   },
 );

@@ -9,6 +9,7 @@ import {
   MessageSquare,
   Share2,
   Terminal,
+  Trash2,
 } from "lucide-react";
 import type { FeedPost, VoteValue } from "../types/feed.types";
 
@@ -19,6 +20,8 @@ interface PostCardProps {
   onVote: (postId: string, nextVote: VoteValue) => void;
   onToggleJoin: (communityId: string) => void;
   onSelectCommunity: (normalizedName: string) => void;
+  onDeletePost?: (postId: string) => void;
+  showJoin?: boolean;
   onOpenPost?: (postId: string) => void;
 }
 
@@ -29,6 +32,8 @@ export function PostCard({
   onVote,
   onToggleJoin,
   onSelectCommunity,
+  onDeletePost,
+  showJoin = true,
   onOpenPost,
 }: PostCardProps) {
   const [copied, setCopied] = useState(false);
@@ -54,6 +59,7 @@ export function PostCard({
   const domain =
     post.linkDomain ||
     (post.url ? post.url.replace(/^https?:\/\/(www\.)?/, "").split("/")[0] : "");
+  const community = post.community;
 
   return (
     <article className="nexus-card" style={{ padding: "1.25rem" }}>
@@ -77,25 +83,41 @@ export function PostCard({
             color: "var(--color-content-subdued)",
           }}
         >
-          <button
-            type="button"
-            onClick={() => onSelectCommunity(post.community.normalizedName)}
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: "0.35rem",
-              padding: "0.2rem 0.55rem",
-              border: "none",
-              borderRadius: "0.375rem",
-              background: "var(--color-accent-subdued)",
-              color: "var(--color-accent-hover)",
-              fontSize: "0.75rem",
-              fontWeight: 500,
-            }}
-          >
-            <Terminal size={12} />
-            <span>c/{post.community.name}</span>
-          </button>
+          {community ? (
+            <button
+              type="button"
+              onClick={() => onSelectCommunity(community.normalizedName)}
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "0.35rem",
+                padding: "0.2rem 0.55rem",
+                border: "none",
+                borderRadius: "0.375rem",
+                background: "var(--color-accent-subdued)",
+                color: "var(--color-accent-hover)",
+                fontSize: "0.75rem",
+                fontWeight: 500,
+              }}
+            >
+              <Terminal size={12} />
+              <span>c/{community.name}</span>
+            </button>
+          ) : (
+            <span
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "0.35rem",
+                padding: "0.2rem 0.55rem",
+                borderRadius: "0.375rem",
+                background: "var(--color-surface-raised)",
+                color: "var(--color-content-muted)",
+              }}
+            >
+              Profile post
+            </span>
+          )}
 
           <span>•</span>
 
@@ -127,25 +149,55 @@ export function PostCard({
           )}
         </div>
 
-        <button
-          type="button"
-          onClick={() => onToggleJoin(post.community._id)}
-          style={{
-            padding: "0.3rem 0.7rem",
-            borderRadius: "0.375rem",
-            border: "1px solid var(--color-border)",
-            background: isJoined
-              ? "var(--color-accent-subdued)"
-              : "var(--color-surface-raised)",
-            color: isJoined
-              ? "var(--color-accent-hover)"
-              : "var(--color-content-muted)",
-            fontSize: "0.75rem",
-            fontWeight: 600,
-          }}
-        >
-          {isJoined ? "Joined" : "Join"}
-        </button>
+        <div style={{ display: "flex", alignItems: "center", gap: "0.35rem" }}>
+          {post.canDelete && onDeletePost && (
+            <button
+              type="button"
+              onClick={() => {
+                if (window.confirm("Remove this post?")) {
+                  onDeletePost(post._id);
+                }
+              }}
+              aria-label="Delete post"
+              title="Delete post"
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "0.3rem",
+                padding: "0.3rem 0.5rem",
+                borderRadius: "0.375rem",
+                border: "1px solid var(--color-border)",
+                background: "var(--color-surface-raised)",
+                color: "var(--color-danger)",
+                fontSize: "0.75rem",
+                fontWeight: 600,
+              }}
+            >
+              <Trash2 size={13} /> Remove
+            </button>
+          )}
+          {community && showJoin && (
+            <button
+              type="button"
+              onClick={() => onToggleJoin(community._id)}
+              style={{
+                padding: "0.3rem 0.7rem",
+                borderRadius: "0.375rem",
+                border: "1px solid var(--color-border)",
+                background: isJoined
+                  ? "var(--color-accent-subdued)"
+                  : "var(--color-surface-raised)",
+                color: isJoined
+                  ? "var(--color-accent-hover)"
+                  : "var(--color-content-muted)",
+                fontSize: "0.75rem",
+                fontWeight: 600,
+              }}
+            >
+              {isJoined ? "Joined" : "Join"}
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Title & Body */}

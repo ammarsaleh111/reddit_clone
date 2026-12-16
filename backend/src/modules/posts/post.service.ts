@@ -5,6 +5,7 @@ import { Community } from "../../models/Community.js";
 import { CommunityMember } from "../../models/CommunityMember.js";
 import { Post } from "../../models/Post.js";
 import { Vote } from "../../models/Vote.js";
+import { User } from "../../models/User.js";
 import { AppError } from "../../lib/AppError.js";
 import {
   cursorDateSchema,
@@ -40,7 +41,7 @@ type VoteValue = -1 | 0 | 1;
 interface PostLean {
   _id: Types.ObjectId;
   author: Types.ObjectId;
-  community: Types.ObjectId;
+  community: Types.ObjectId | null;
   title: string;
   type: "text" | "link";
   body: string | null;
@@ -65,7 +66,7 @@ export interface PostSummaryDto {
   bodyPreview: string | null;
   url: string | null;
   urlDomain: string | null;
-  community: CommunityRefDto;
+  community: CommunityRefDto | null;
   author: UserRefDto | null;
   score: number;
   commentCount: number;
@@ -81,7 +82,7 @@ export interface PostDto {
   body: string | null;
   url: string | null;
   urlDomain: string | null;
-  community: CommunityRefDto;
+  community: CommunityRefDto | null;
   author: UserRefDto | null;
   score: number;
   commentCount: number;
@@ -243,10 +244,12 @@ async function getViewerVotes(
 }
 
 async function loadCommunityInfo(
-  communityIds: Types.ObjectId[],
+  communityIds: Array<Types.ObjectId | null>,
 ): Promise<Map<string, CommunityInfo>> {
   const result = new Map<string, CommunityInfo>();
-  const unique = uniqueObjectIds(communityIds);
+  const unique = uniqueObjectIds(
+    communityIds.filter((id): id is Types.ObjectId => id != null),
+  );
 
   if (unique.length === 0) {
     return result;
@@ -303,7 +306,9 @@ function buildViewer(row: PostLean, ctx: HydrationContext): PostViewerDto | null
 
   const windowSeconds = getEditWindowSeconds();
   const isAuthor = row.author.toString() === auth.userId;
-  const communityInfo = ctx.communities.get(row.community.toString());
+  const communityInfo = row.community
+    ? ctx.communities.get(row.community.toString())
+    : undefined;
   const isCommunityCreator = communityInfo?.creatorId === auth.userId;
 
   return {
@@ -320,16 +325,16 @@ function buildViewer(row: PostLean, ctx: HydrationContext): PostViewerDto | null
 
 function commonFields(row: PostLean, ctx: HydrationContext) {
   const id = row._id.toString();
-  const communityInfo = ctx.communities.get(row.community.toString());
+  const communityInfo = row.community
+    ? ctx.communities.get(row.community.toString())
+    : undefined;
   const isLink = row.type === "link";
 
   return {
     id,
     url: isLink ? (row.url ?? null) : null,
     urlDomain: isLink ? extractDomain(row.url) : null,
-    community:
-      communityInfo?.ref ??
-      ({ id: row.community.toString(), name: "unknown", iconUrl: null } as CommunityRefDto),
+    community: communityInfo?.ref ?? null,
     author: ctx.authors.get(row.author.toString()) ?? null,
     score: ctx.scores.get(id) ?? 0,
     commentCount: ctx.commentCounts.get(id) ?? 0,
@@ -607,20 +612,45 @@ export async function listCommunityPosts(
   });
 }
 
+export async function listUserPosts(
+  username: string,
+  query: CommunityPostsQuery,
+  auth: AuthContext | undefined,
+): Promise<{ data: PostSummaryDto[]; page: PageInfo }> {
+  const user = await User.findOne({
+    username: username.trim().toLowerCase(),
+    status: "active",
+  })
+    .select("_id")
+    .lean();
+
+  if (!user) {
+    throw notFound("Profile not found.");
+  }
+
+  return listPosts({
+    baseFilter: { deletedAt: null, author: user._id },
+    sort: query.sort,
+    limit: query.limit,
+    cursor: query.cursor,
+    auth,
+  });
+}
+
 // ---------------------------------------------------------------------
 // 6. POST /communities/:name/posts
 // ---------------------------------------------------------------------
 
 export async function createPost(
-  name: string,
+  name: string | null,
   auth: AuthContext,
   input: CreatePostInput,
 ): Promise<PostDto> {
-  const community = await findCommunityByName(name);
+  const community = name ? await findCommunityByName(name) : null;
 
   const created = await Post.create({
     author: auth.userId,
-    community: community._id,
+    community: community?._id ?? null,
     title: input.title.trim(),
     type: input.type,
     body: input.type === "text" ? (input.body ?? null) : null,
@@ -727,9 +757,11 @@ export async function deletePost(
   const post = await findLivePostDoc(postId);
   const current = post.toObject() as unknown as PostLean;
 
-  const community = (await Community.findById(current.community)
-    .select("creator")
-    .lean()) as unknown as { creator: Types.ObjectId } | null;
+  const community = current.community
+    ? ((await Community.findById(current.community)
+        .select("creator")
+        .lean()) as unknown as { creator: Types.ObjectId } | null)
+    : null;
 
   const isAuthor = current.author.toString() === auth.userId;
   const isCommunityCreator = community?.creator.toString() === auth.userId;

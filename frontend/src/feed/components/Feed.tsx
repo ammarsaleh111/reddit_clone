@@ -25,6 +25,7 @@ interface FeedProps {
   onVote: (postId: string, nextVote: VoteValue) => void;
   onToggleJoin: (communityId: string) => void;
   onSelectCommunity: (normalizedName: string) => void;
+  onDeletePost?: (postId: string) => void;
   onResetFilters: () => void;
   onOpenPost?: (postId: string) => void;
 }
@@ -45,6 +46,7 @@ export function Feed({
   onVote,
   onToggleJoin,
   onSelectCommunity,
+  onDeletePost,
   onResetFilters,
   onOpenPost,
 }: FeedProps) {
@@ -136,12 +138,14 @@ export function Feed({
               key={post._id}
               post={post}
               isJoined={Boolean(
-                joinedIds[post.community._id] ?? post.community.isMember
+                post.community &&
+                  (joinedIds[post.community._id] ?? post.community.isMember)
               )}
               compactView={compactView}
               onVote={onVote}
               onToggleJoin={onToggleJoin}
               onSelectCommunity={onSelectCommunity}
+              onDeletePost={onDeletePost}
               onOpenPost={onOpenPost}
             />
           ))}

@@ -7,6 +7,7 @@ import { Feed } from "../components/Feed";
 import {
   fetchCommunities,
   fetchFeedPosts,
+  deletePost,
   toggleCommunityMembership,
   voteOnPost,
 } from "../services/feedService";
@@ -21,18 +22,11 @@ import type {
 const MODE_COPY: Record<FeedMode, { title: string; subtitle: string }> = {
   "for-you": {
     title: "For You",
-    subtitle:
-      "Curated discussions, engineering deep-dives, and updates across all public communities.",
-  },
-  explore: {
-    title: "Explore",
-    subtitle:
-      "Discover active technical channels, rising benchmarks, and network-wide threads.",
+    subtitle: "Posts from every community, whether or not you have joined.",
   },
   following: {
     title: "Following",
-    subtitle:
-      "Recent posts from authors and communities you follow across Nexus.",
+    subtitle: "Recent posts from communities you have joined.",
   },
 };
 
@@ -56,9 +50,24 @@ export default function HomePage() {
 
   useEffect(() => {
     let active = true;
-    fetchCommunities().then((items) => {
-      if (active) setCommunities(items);
-    });
+    fetchCommunities()
+      .then((items) => {
+        if (!active) return;
+        setCommunities(items);
+        setJoinedIds(
+          Object.fromEntries(
+            items.filter((community) => community.isMember).map((community) => [
+              community._id,
+              true,
+            ]),
+          ),
+        );
+      })
+      .catch((err) => {
+        if (active) {
+          setErrorMessage(getApiErrorMessage(err, "Unable to load communities."));
+        }
+      });
     return () => {
       active = false;
     };
@@ -77,8 +86,8 @@ export default function HomePage() {
     })
       .then((result) => {
         if (!active) return;
-        setPosts(result.posts);
-        setApiUnavailable(result.apiUnavailable);
+        setPosts(result);
+        setApiUnavailable(false);
       })
       .catch((err) => {
         if (!active) return;
@@ -131,20 +140,42 @@ export default function HomePage() {
       return;
     }
 
+    const community = communities.find((item) => item._id === communityId);
+    if (!community) return;
+
     const nextJoined = !joinedIds[communityId];
+    if (community.isCreator && !nextJoined) {
+      setErrorMessage("Community creators cannot leave their own community.");
+      return;
+    }
+
     setJoinedIds((prev) => ({
       ...prev,
       [communityId]: nextJoined,
     }));
 
     try {
-      await toggleCommunityMembership(communityId, nextJoined);
+      await toggleCommunityMembership(community.name, nextJoined);
+      setCommunities((current) =>
+        current.map((item) =>
+          item._id === communityId ? { ...item, isMember: nextJoined } : item,
+        ),
+      );
     } catch (err) {
       setJoinedIds((prev) => ({
         ...prev,
         [communityId]: !nextJoined,
       }));
       setErrorMessage(getApiErrorMessage(err, "Failed to update membership."));
+    }
+  }
+
+  async function handleDeletePost(postId: string) {
+    try {
+      await deletePost(postId);
+      setPosts((current) => current.filter((post) => post._id !== postId));
+    } catch (err) {
+      setErrorMessage(getApiErrorMessage(err, "Failed to remove post."));
     }
   }
 
@@ -203,6 +234,7 @@ export default function HomePage() {
         onSortChange={setSort}
         onVote={handleVote}
         onToggleJoin={handleToggleJoin}
+        onDeletePost={handleDeletePost}
         onSelectCommunity={(name) => navigate(`/c/${name}`)}
         onResetFilters={handleResetFilters}
       />

@@ -6,7 +6,7 @@ const postSchema = new Schema(
     community: {
       type: Schema.Types.ObjectId,
       ref: 'Community',
-      required: true,
+      default: null,
     },
     title: { type: String, required: true },
     type: { type: String, enum: ['text', 'link'], required: true },

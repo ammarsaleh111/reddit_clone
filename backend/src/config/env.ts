@@ -17,6 +17,14 @@ const envSchema = z.object({
   SMTP_PASSWORD: z.string().optional(),
   SMTP_FROM: z.string().optional(),
   OTP_HASH_SECRET: z.string().optional(),
+  GEMINI_API_KEY: z.preprocess(
+    (value) => (value === "" || value === undefined ? undefined : value),
+    z.string().trim().min(1).optional(),
+  ),
+  GEMINI_MODEL: z.preprocess(
+    (value) => (value === "" || value === undefined ? "gemini-3.8-flash" : value),
+    z.string().trim().min(1).default("gemini-3.8-flash"),
+  ),
 });
 
 export const env = envSchema.parse(process.env);

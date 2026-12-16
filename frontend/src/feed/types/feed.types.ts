@@ -1,4 +1,4 @@
-export type FeedMode = "for-you" | "following" | "explore";
+export type FeedMode = "for-you" | "following";
 export type FeedSort = "popular" | "latest" | "oldest";
 export type VoteValue = 1 | -1 | 0;
 
@@ -17,12 +17,14 @@ export interface FeedCommunity {
   membersCount?: number;
   unreadCount?: number;
   isMember?: boolean;
+  isCreator?: boolean;
+  canModerate?: boolean;
 }
 
 export interface FeedPost {
   _id: string;
   author: FeedAuthor;
-  community: FeedCommunity;
+  community: FeedCommunity | null;
   title: string;
   tag?: string;
   type: "text" | "link";
@@ -32,6 +34,7 @@ export interface FeedPost {
   score: number;
   commentsCount: number;
   userVote: VoteValue;
+  canDelete?: boolean;
   isSaved?: boolean;
   createdAt: string;
 }
@@ -39,13 +42,12 @@ export interface FeedPost {
 export interface FeedComment {
   _id: string;
   post: string;
+  parent: string | null;
   author: {
     _id: string;
     username: string;
     avatar: string | null;
   };
-  body: string;
-  score: number;
-  userVote: VoteValue;
+  content: string;
   createdAt: string;
 }

@@ -7,7 +7,6 @@ export interface Comment {
   author: { _id: string; username: string } | string | null;
   content: string;
   createdAt: string;
-  updatedAt: string;
 }
 
 interface Pagination {
@@ -24,7 +23,7 @@ interface CommentResponse {
 export async function listPostComments(postId: string, page = 1) {
   const { data } = await api.get<{
     data: { comments: Comment[]; pagination: Pagination };
-  }>(/comments/posts/${encodeURIComponent(postId)}, { params: { page } });
+  }>(`/comments/posts/${encodeURIComponent(postId)}`, { params: { page } });
 
   return data.data;
 }
@@ -32,26 +31,18 @@ export async function listPostComments(postId: string, page = 1) {
 export async function listReplies(commentId: string, page = 1) {
   const { data } = await api.get<{
     data: { replies: Comment[]; pagination: Pagination };
-  }>(/comments/${encodeURIComponent(commentId)}/replies, {
+  }>(`/comments/${encodeURIComponent(commentId)}/replies`, {
     params: { page },
   });
 
   return data.data;
 }
 
-export async function getComment(commentId: string) {
-  const { data } = await api.get<CommentResponse>(
-    /comments/${encodeURIComponent(commentId)},
-  );
-
-  return data.data.comment;
-}
-
 export async function createComment(
   postId: string,
   content: string,
   parentId?: string,
-) {
+): Promise<Comment> {
   const { data } = await api.post<CommentResponse>("/comments", {
     post: postId,
     content,
@@ -59,17 +50,4 @@ export async function createComment(
   });
 
   return data.data.comment;
-}
-
-export async function updateComment(commentId: string, content: string) {
-  const { data } = await api.patch<CommentResponse>(
-    /comments/${encodeURIComponent(commentId)},
-    { content },
-  );
-
-  return data.data.comment;
-}
-
-export async function deleteComment(commentId: string) {
-  await api.delete(/comments/${encodeURIComponent(commentId)});
 }

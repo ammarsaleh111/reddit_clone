@@ -172,7 +172,7 @@ export function LeftSidebar({
               background: "transparent",
             }}
           >
-            <span>My Communities</span>
+            <span>Communities</span>
             {communitiesOpen ? (
               <ChevronDown size={14} />
             ) : (

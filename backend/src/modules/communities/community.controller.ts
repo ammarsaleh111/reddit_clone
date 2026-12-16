@@ -3,13 +3,16 @@ import { asyncHandler, requireAuthContext } from "../../lib/http.js";
 import {
   createCommunitySchema,
   listCommunitiesQuerySchema,
+  updateCommunitySchema,
 } from "./community.validation.js";
 import {
   createCommunity,
+  deleteCommunity,
   getCommunity,
   joinCommunity,
   leaveCommunity,
   listCommunities,
+  updateCommunity,
 } from "./community.service.js";
 
 export const listCommunitiesController: RequestHandler = asyncHandler(
@@ -36,6 +39,28 @@ export const getCommunityController: RequestHandler = asyncHandler(
     const data = await getCommunity(String(req.params.name ?? ""), req.auth);
 
     res.status(200).json({ data });
+  },
+);
+
+export const updateCommunityController: RequestHandler = asyncHandler(
+  async (req, res) => {
+    const auth = requireAuthContext(req);
+    const input = updateCommunitySchema.parse(req.body);
+    const data = await updateCommunity(
+      String(req.params.name ?? ""),
+      auth,
+      input,
+    );
+
+    res.status(200).json({ data });
+  },
+);
+
+export const deleteCommunityController: RequestHandler = asyncHandler(
+  async (req, res) => {
+    const auth = requireAuthContext(req);
+    await deleteCommunity(String(req.params.name ?? ""), auth);
+    res.status(204).send();
   },
 );
 

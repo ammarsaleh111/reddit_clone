@@ -1,5 +1,6 @@
 import { type FormEvent, useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { getApiErrorMessage } from "../../../services/authservices";
 import {
   ArrowLeft,
   Compass,
@@ -23,8 +24,11 @@ export default function CreatePostPage() {
   const [searchParams] = useSearchParams();
 
   const [communities, setCommunities] = useState<FeedCommunity[]>([]);
+  const [postTarget, setPostTarget] = useState<"profile" | "community">(
+    searchParams.get("community") ? "community" : "profile",
+  );
   const [communityName, setCommunityName] = useState<string>(
-    searchParams.get("community") || "programming"
+    searchParams.get("community") || ""
   );
   const [title, setTitle] = useState<string>("");
   const [body, setBody] = useState<string>("");
@@ -36,32 +40,37 @@ export default function CreatePostPage() {
 
   useEffect(() => {
     let active = true;
-    fetchCommunities().then((items) => {
-      if (!active) return;
-      setCommunities(items);
-      const requested = searchParams.get("community");
-      if (requested && items.some((c) => c.normalizedName === requested)) {
-        setCommunityName(requested);
-      } else if (items.length > 0) {
-        setCommunityName((prev) =>
-          items.some((c) => c.normalizedName === prev)
-            ? prev
-            : items[0].normalizedName
-        );
-      }
-    });
+    fetchCommunities()
+      .then((items) => {
+        if (!active) return;
+        setCommunities(items);
+        const requested = searchParams.get("community");
+        if (requested && items.some((c) => c.normalizedName === requested)) {
+          setCommunityName(requested);
+          setPostTarget("community");
+        }
+      })
+      .catch((err) => {
+        if (active) {
+          setErrorMessage(getApiErrorMessage(err, "Unable to load communities."));
+        }
+      });
     return () => {
       active = false;
     };
   }, [searchParams]);
 
-  const selectedCommunity =
-    communities.find((c) => c.normalizedName === communityName) ??
-    communities[0];
+  const selectedCommunity = communities.find(
+    (community) => community.normalizedName === communityName,
+  );
 
   function validateForm(): string | null {
     if (!isAuthenticated || !user) {
       return "Please sign in first to publish a post.";
+    }
+
+    if (postTarget === "community" && !selectedCommunity) {
+      return "Choose a community before publishing.";
     }
 
     const trimmedTitle = title.trim();
@@ -78,6 +87,12 @@ export default function CreatePostPage() {
     if (trimmedUrl && !/^https?:\/\//i.test(trimmedUrl)) {
       return "URL must start with http:// or https://.";
     }
+    if (!trimmedBody && !trimmedUrl) {
+      return "Add post text or a link.";
+    }
+    if (trimmedBody && trimmedUrl) {
+      return "Choose either a text post or a link post.";
+    }
 
     return null;
   }
@@ -92,29 +107,20 @@ export default function CreatePostPage() {
       return;
     }
 
-    const authorId =
-      (user as { _id?: string; id?: string })._id ||
-      (user as { _id?: string; id?: string }).id ||
-      "local-user";
-
     setSubmitting(true);
     try {
       await createPost({
-        communityId: selectedCommunity?._id || "",
-        communityName: selectedCommunity?.name || communityName,
+        communityName:
+          postTarget === "community" ? selectedCommunity?.name : undefined,
         title: title.trim(),
+        type: url.trim() ? "link" : "text",
         body: body.trim() || undefined,
         url: url.trim() || undefined,
-        author: {
-          _id: authorId,
-          username: user!.username,
-          avatar: user!.avatar ?? null,
-        },
       });
 
-      navigate("/");
-    } catch {
-      setErrorMessage("Could not publish post. Please try again.");
+      navigate(postTarget === "profile" ? "/profile" : "/");
+    } catch (err) {
+      setErrorMessage(getApiErrorMessage(err, "Could not publish post."));
     } finally {
       setSubmitting(false);
     }
@@ -242,33 +248,66 @@ export default function CreatePostPage() {
             )}
 
             <form onSubmit={handleSubmit} className="mt-6 space-y-5">
-              {/* Target Community */}
+              {/* Post destination */}
               <section className="rounded-2xl border border-[#252B38] bg-[#151923] p-5">
                 <label
-                  htmlFor="community-select"
+                  htmlFor="post-target"
                   className="block font-mono text-[11px] font-semibold uppercase tracking-wider text-[#737B8D]"
                 >
-                  Target Community
+                  Post to
                 </label>
                 <select
-                  id="community-select"
-                  value={communityName}
-                  onChange={(e) => setCommunityName(e.target.value)}
+                  id="post-target"
+                  value={postTarget}
+                  onChange={(event) =>
+                    setPostTarget(event.target.value as "profile" | "community")
+                  }
                   className="mt-2 w-full rounded-xl border border-[#252B38] bg-[#1B2030] px-3.5 py-2.5 text-sm text-[#F3F4F8] focus:border-[#8B7CFF] focus:outline-none"
                 >
-                  {communities.map((comm) => (
-                    <option key={comm._id} value={comm.normalizedName}>
-                      c/{comm.name}
-                      {comm.membersCount
-                        ? ` (${comm.membersCount.toLocaleString()} members)`
-                        : ""}
-                    </option>
-                  ))}
+                  <option value="profile">My profile</option>
+                  <option value="community">A community</option>
                 </select>
-                {selectedCommunity?.description && (
-                  <p className="mt-1.5 text-xs text-[#737B8D]">
-                    {selectedCommunity.description}
-                  </p>
+                {postTarget === "community" && (
+                  <>
+                    <label
+                      htmlFor="community-select"
+                      className="mt-4 block font-mono text-[11px] font-semibold uppercase tracking-wider text-[#737B8D]"
+                    >
+                      Community
+                    </label>
+                    <select
+                      id="community-select"
+                      value={communityName}
+                      onChange={(event) => setCommunityName(event.target.value)}
+                      className="mt-2 w-full rounded-xl border border-[#252B38] bg-[#1B2030] px-3.5 py-2.5 text-sm text-[#F3F4F8] focus:border-[#8B7CFF] focus:outline-none"
+                    >
+                      <option value="" disabled>
+                        Select a community
+                      </option>
+                      {communities.map((comm) => (
+                        <option key={comm._id} value={comm.normalizedName}>
+                          c/{comm.name}
+                          {comm.membersCount
+                            ? ` (${comm.membersCount.toLocaleString()} members)`
+                            : ""}
+                        </option>
+                      ))}
+                    </select>
+                    {communities.length === 0 && (
+                      <p className="mt-2 text-xs text-[#A0A6B5]">
+                        No communities exist yet.{" "}
+                        <Link to="/communities" className="text-[#8B7CFF]">
+                          Create one first
+                        </Link>
+                        .
+                      </p>
+                    )}
+                    {selectedCommunity?.description && (
+                      <p className="mt-1.5 text-xs text-[#737B8D]">
+                        {selectedCommunity.description}
+                      </p>
+                    )}
+                  </>
                 )}
               </section>
 

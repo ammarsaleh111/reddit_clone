@@ -23,6 +23,12 @@ export interface ApiProfile {
   avatar: string | null;
   bio: string | null;
   createdAt: string;
+  followersCount: number;
+  followingCount: number;
+  postsCount: number;
+  commentsCount: number;
+  communitiesCount: number;
+  isFollowing: boolean;
 }
 
 export interface UpdateProfileInput {
@@ -46,14 +52,18 @@ interface ProfileResponse {
 export function getApiErrorMessage(error: unknown, fallback: string): string {
   if (axios.isAxiosError(error)) {
     const data = error.response?.data as
-      | { message?: string; errors?: Array<{ message?: string }> }
+      | {
+          message?: string;
+          error?: { message?: string };
+          errors?: Array<{ message?: string }>;
+        }
       | undefined;
     const validationMessage = data?.errors
       ?.map((item) => item.message)
       .filter((message): message is string => Boolean(message))
       .join(", ");
 
-    return validationMessage || data?.message || fallback;
+    return validationMessage || data?.error?.message || data?.message || fallback;
   }
 
   return error instanceof Error ? error.message : fallback;
