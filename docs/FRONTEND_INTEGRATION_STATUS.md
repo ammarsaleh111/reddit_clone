@@ -34,7 +34,7 @@
 
 ## Preserved pages
 
-These routes remain available with their Nexus visual direction:
+These routes remain available with their Clauddit visual direction:
 
 - `/login`
 - `/register`

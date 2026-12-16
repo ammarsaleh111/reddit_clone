@@ -1,40 +1,37 @@
-# Community Platform
+# Clauddit
 
-Initial project setup for a Reddit-inspired community platform.
+A Reddit-inspired community platform with a React frontend and an Express,
+MongoDB-backed API.
 
 ## Requirements
 
 - Node.js 22+
 - npm
-- MongoDB Community Server
+- MongoDB (MongoDB Atlas for deployment)
 
-## Setup
+## Local setup
 
-1. Install dependencies:
+Install dependencies:
 
-   ```powershell
-   cd frontend
-   npm install
-   cd ..\backend
-   npm install
-   ```
+```powershell
+cd frontend
+npm install
+cd ..\backend
+npm install
+```
 
-2. Copy `backend\.env.example` to `backend\.env`. The default URI uses the
-   local MongoDB database `community_platform`.
-3. Configure Google OAuth and SMTP values in `backend\.env`:
-   - Create a Google OAuth web client and add the exact
-     `GOOGLE_REDIRECT_URI` value as an authorized redirect URI.
-   - Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`.
-   - Set `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, and optionally
-     `SMTP_FROM` to a mail provider that can send account verification email.
-   - Set `OTP_HASH_SECRET` to a random secret of at least 32 characters.
+Copy `backend\.env.example` to `backend\.env`, then set `MONGODB_URI` to your
+MongoDB connection string. The example uses a local `community_platform`
+database. Configure Google OAuth and SMTP values if you want those features:
 
-4. Start the local MongoDB service and ensure it is listening on
-   `mongodb://localhost:27017`.
+- Add the exact `GOOGLE_REDIRECT_URI` to the Google OAuth client's authorized
+  redirect URIs.
+- Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`.
+- Set `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, and optionally
+  `SMTP_FROM`.
+- Set `OTP_HASH_SECRET` to a random secret of at least 32 characters.
 
-## Run
-
-In separate terminals:
+Start the frontend and backend in separate terminals:
 
 ```powershell
 cd frontend
@@ -46,12 +43,74 @@ cd backend
 npm run dev
 ```
 
-The login page supports Google sign-in through the backend OAuth callback.
-Authenticated users can request an email verification code in Settings and
-use it to change their password. Email delivery and Google sign-in remain
-unavailable until their corresponding environment variables are configured.
+The Vite development server proxies `/api` to the local backend. The login page
+supports Google sign-in; email verification and password changes require SMTP
+configuration.
 
-## Build
+## Deploy to Vercel
+
+Deploy the repository as **two Vercel projects**, both connected to the same
+Git repository. Each project must use its own folder as its Root Directory.
+
+### 1. Backend project
+
+Create the backend project first:
+
+- Root Directory: `backend`
+- Framework Preset: Express
+- Node.js version: 22.x
+- Leave the default install and build settings. The project uses
+  [`backend/vercel.json`](./backend/vercel.json) and exports its Express app
+  from `src/app.ts`.
+- Add these environment variables in the backend project's settings:
+  - `MONGODB_URI` — your MongoDB Atlas connection string.
+  - `CLIENT_URL` — the exact frontend origin, for example
+    `https://clauddit-frontend.vercel.app` (no path or trailing slash).
+  - Optional: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`,
+    `GOOGLE_REDIRECT_URI`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`,
+    `SMTP_PASSWORD`, `SMTP_FROM`, `OTP_HASH_SECRET`, `GEMINI_API_KEY`, and
+    `GEMINI_MODEL`.
+
+Set `MONGODB_URI` and `CLIENT_URL` for each Vercel environment in which the
+backend will run. Use a separate Atlas database for Preview deployments if
+you enable backend previews.
+
+Deploy the backend, then copy its stable Production domain from Vercel.
+
+### 2. Frontend project
+
+Create a second Vercel project using the same repository:
+
+- Root Directory: `frontend`
+- Framework Preset: Vite
+- Build Command: `npm run build`
+- Output Directory: `dist`
+- Set `VITE_API_URL` to `/api` (also the frontend's default).
+- In [`frontend/vercel.json`](./frontend/vercel.json), replace
+  `https://your-backend-project.vercel.app` with the backend project's
+  Production domain. This makes browser requests use the frontend origin while
+  Vercel proxies `/api/*` to the backend.
+
+The proxy keeps authentication cookies first-party; do not set `VITE_API_URL`
+to the backend's cross-origin URL when using this configuration. The backend's
+`CLIENT_URL` must match the public frontend origin exactly.
+
+For Google sign-in, add
+`https://<frontend-domain>/api/auth/google/callback` as an authorized redirect
+URI in Google Cloud, and set that exact URL as the backend's
+`GOOGLE_REDIRECT_URI`. The callback goes through the frontend proxy.
+
+The frontend proxy destination is static, so Preview deployments will also
+target the backend domain in `frontend/vercel.json`. Avoid testing writes from
+frontend previews against production data. For safe preview testing, configure
+a separate staging backend/Atlas database and a matching frontend origin and
+proxy target.
+
+Configure MongoDB Atlas network access for Vercel's backend outbound
+connections, and use a database user with only the permissions the app needs.
+Keep all credentials in Vercel environment settings, not in the repository.
+
+## Build locally
 
 ```powershell
 cd frontend

@@ -205,7 +205,7 @@ function LoginPage() {
             <div>
               <p className="text-xs font-semibold text-[#D7D2FF]">Secure Access</p>
               <p className="mt-1 text-[11px] leading-relaxed text-[#9298A8]">
-                Your account session is managed through the Nexus authentication
+                Your account session is managed through Clauddit authentication
                 system.
               </p>
             </div>
@@ -227,7 +227,7 @@ function LoginPage() {
         <div className="mt-6 flex items-center justify-between px-1 text-[9px] font-medium uppercase tracking-[0.13em] text-[#626A7A]">
           <div className="flex items-center gap-2">
             <Activity size={12} className="text-[#8B7CFF]" />
-            <span>Nexus Network</span>
+            <span>Clauddit</span>
           </div>
 
         </div>

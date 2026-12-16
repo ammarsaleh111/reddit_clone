@@ -101,7 +101,7 @@ export function LeftSidebar({
           >
             <Hexagon size={17} />
           </span>
-          <span style={{ fontSize: "1.0625rem", fontWeight: 600 }}>Nexus</span>
+          <span style={{ fontSize: "1.0625rem", fontWeight: 600 }}>Clauddit</span>
           <span
             style={{
               padding: "0.125rem 0.375rem",

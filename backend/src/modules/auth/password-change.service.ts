@@ -78,7 +78,7 @@ export async function sendPasswordChangeOtp(userId: string): Promise<void> {
     await transporter.sendMail({
       from,
       to: user.email,
-      subject: "Your Nexus password verification code",
+      subject: "Your Clauddit password verification code",
       text: `Your password verification code is ${code}. It expires in 10 minutes. If you did not request this, you can ignore this email.`,
     });
   } catch {

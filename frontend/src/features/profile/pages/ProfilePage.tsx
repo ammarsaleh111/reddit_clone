@@ -279,9 +279,9 @@ export default function ProfilePage() {
       <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-[#252B38] bg-[#10131B]/90 px-4 backdrop-blur-xl lg:px-6">
         <Link to="/" className="flex items-center gap-2.5">
           <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#292444] font-mono text-xs font-bold text-[#8B7CFF]">
-            N
+            C
           </span>
-          <span className="text-sm font-bold tracking-tight">Nexus</span>
+          <span className="text-sm font-bold tracking-tight">Clauddit</span>
         </Link>
         <div className="flex items-center gap-2.5">
           <Link

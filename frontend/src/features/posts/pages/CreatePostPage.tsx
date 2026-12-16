@@ -133,9 +133,9 @@ export default function CreatePostPage() {
         <div className="flex items-center gap-3">
           <Link to="/" className="flex items-center gap-2.5">
             <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#292444] font-mono text-xs font-bold text-[#8B7CFF]">
-              N
+              C
             </span>
-            <span className="text-sm font-bold tracking-tight">Nexus</span>
+            <span className="text-sm font-bold tracking-tight">Clauddit</span>
           </Link>
           <span className="hidden items-center gap-1.5 rounded-full border border-[#35C98A]/30 bg-[#35C98A]/10 px-2.5 py-0.5 font-mono text-[11px] text-[#35C98A] sm:inline-flex">
             <span className="h-1.5 w-1.5 rounded-full bg-[#35C98A]" />

@@ -118,7 +118,7 @@ function RegisterPage() {
         <div className="rounded-2xl border border-white/[0.08] bg-[#151923]/95 p-7 shadow-[0_25px_80px_rgba(0,0,0,0.45)] sm:p-8">
           <div className="mb-7 text-center">
             <h1 className="text-[27px] font-semibold tracking-tight">
-              Join Nexus
+              Join Clauddit
             </h1>
             <p className="mt-2 text-sm text-[#9298A8]">
               Create your identity in the network.
@@ -368,7 +368,7 @@ function RegisterPage() {
         <div className="mt-5 flex items-center justify-between px-1 text-[9px] font-medium uppercase tracking-[0.13em] text-[#626A7A]">
           <div className="flex items-center gap-2">
             <Activity size={12} className="text-[#8B7CFF]" />
-            <span>Nexus Network</span>
+            <span>Clauddit</span>
           </div>
         </div>
       </section>

@@ -5,6 +5,7 @@ import cors from "cors";
 import cookieParser from "cookie-parser";
 
 import { env } from "./config/env.js";
+import { connectDatabase } from "./config/database.js";
 import authRoutes from "./modules/auth/auth.routers.js";
 import { errorHandler } from "./middleware/errorHandler.js";
 import commentRoutes from "./modules/comments/comment.routes.js";
@@ -27,10 +28,19 @@ app.use(
 app.use(express.json({ limit: "100kb" }));
 app.use(cookieParser());
 
+app.use(async (_req, _res, next) => {
+  try {
+    await connectDatabase(env.MONGODB_URI);
+    next();
+  } catch (error) {
+    next(error);
+  }
+});
+
 app.get("/api/health", (_req, res) => {
   res.status(200).json({
     success: true,
-    message: "Community Platform API is running",
+    message: "Clauddit API is running",
   });
 });
 

@@ -113,7 +113,7 @@ export default function SettingsPage() {
           >
             <ArrowLeft size={16} />
           </Link>
-          <span className="text-base font-semibold tracking-tight">Nexus</span>
+          <span className="text-base font-semibold tracking-tight">Clauddit</span>
           <span className="rounded bg-[#484264] px-1.5 py-0.5 text-[10px] font-semibold text-[#b8b0d8]">
             SETTINGS
           </span>
@@ -135,7 +135,7 @@ export default function SettingsPage() {
       <main className="mx-auto max-w-[1240px] px-4 py-8 lg:px-8">
         <div className="mb-8">
           <div className="text-[11px] font-semibold uppercase tracking-wider text-[#c8c4d6]">
-            Nexus / Settings
+            Clauddit / Settings
           </div>
           <h1 className="mt-2 text-3xl font-semibold tracking-tight">
             Profile & Security Parameters
