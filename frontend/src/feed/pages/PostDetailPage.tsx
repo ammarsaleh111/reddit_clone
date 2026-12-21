@@ -4,6 +4,7 @@ import {
   ArrowLeft,
   ExternalLink,
   MessageSquare,
+  Pencil,
   Send,
   Trash2,
 } from "lucide-react";
@@ -11,8 +12,10 @@ import { useAuth } from "../../context/AuthContext";
 import { getApiErrorMessage } from "../../services/authservices";
 import {
   createComment,
+  deleteComment,
   listPostComments,
   listReplies,
+  updateComment,
   type Comment,
 } from "../../features/comments/services/commentService";
 import { deletePost, fetchPost } from "../services/feedService";
@@ -23,22 +26,46 @@ function getCommentAuthor(comment: Comment): string {
   return comment.author?.username ?? "deleted";
 }
 
+function isCommentOwner(
+  comment: Comment,
+  currentUser: { _id?: string; id?: string; username?: string } | null | undefined,
+): boolean {
+  if (!currentUser || !comment.author) return false;
+  const currentUserId = currentUser._id ?? currentUser.id;
+  if (typeof comment.author === "string") {
+    return (
+      (Boolean(currentUserId) && comment.author === currentUserId) ||
+      (Boolean(currentUser.username) && comment.author === currentUser.username)
+    );
+  }
+  return (
+    (Boolean(currentUserId) && comment.author._id === currentUserId) ||
+    (Boolean(currentUser.username) && comment.author.username === currentUser.username)
+  );
+}
+
 interface CommentThreadProps {
   comment: Comment;
   postId: string;
   depth?: number;
+  currentUser: { _id?: string; id?: string; username?: string } | null | undefined;
   isAuthenticated: boolean;
   onRequireLogin: () => void;
   onReplyCreated: () => void;
+  onCommentUpdated: (updated: Comment) => void;
+  onCommentDeleted: (commentId: string) => void;
 }
 
 function CommentThread({
   comment,
   postId,
   depth = 0,
+  currentUser,
   isAuthenticated,
   onRequireLogin,
   onReplyCreated,
+  onCommentUpdated,
+  onCommentDeleted,
 }: CommentThreadProps) {
   const [replies, setReplies] = useState<Comment[]>([]);
   const [repliesLoaded, setRepliesLoaded] = useState(false);
@@ -46,7 +73,15 @@ function CommentThread({
   const [replying, setReplying] = useState(false);
   const [replyText, setReplyText] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [editText, setEditText] = useState(comment.content);
+  const [savingEdit, setSavingEdit] = useState(false);
+  const [deletingComment, setDeletingComment] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const canManage = isAuthenticated && isCommentOwner(comment, currentUser);
+  const isEdited =
+    Boolean(comment.updatedAt) && comment.updatedAt !== comment.createdAt;
 
   async function toggleReplies() {
     if (!repliesLoaded) {
@@ -88,6 +123,38 @@ function CommentThread({
     }
   }
 
+  async function handleEditSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const content = editText.trim();
+    if (!content) return;
+
+    setSavingEdit(true);
+    setError(null);
+    try {
+      const updated = await updateComment(comment._id, content);
+      onCommentUpdated({ ...comment, ...updated });
+      setEditing(false);
+    } catch (err) {
+      setError(getApiErrorMessage(err, "Unable to update comment."));
+    } finally {
+      setSavingEdit(false);
+    }
+  }
+
+  async function handleDelete() {
+    if (!window.confirm("Delete this comment?")) return;
+
+    setDeletingComment(true);
+    setError(null);
+    try {
+      await deleteComment(comment._id);
+      onCommentDeleted(comment._id);
+    } catch (err) {
+      setError(getApiErrorMessage(err, "Unable to delete comment."));
+      setDeletingComment(false);
+    }
+  }
+
   return (
     <article
       className="rounded-xl border border-[#252B3A] bg-[#151923] p-4"
@@ -96,10 +163,46 @@ function CommentThread({
       <p className="text-xs text-[#9AA3B2]">
         <strong className="text-white">@{getCommentAuthor(comment)}</strong>
         <span className="ml-2">{new Date(comment.createdAt).toLocaleString()}</span>
+        {isEdited && <span className="ml-2 italic text-[#7F8899]">(edited)</span>}
       </p>
-      <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-[#D4D8E1]">
-        {comment.content}
-      </p>
+
+      {editing ? (
+        <form onSubmit={handleEditSubmit} className="mt-2 grid gap-2">
+          <textarea
+            rows={3}
+            maxLength={10000}
+            value={editText}
+            onChange={(event) => setEditText(event.target.value)}
+            aria-label={`Edit comment by ${getCommentAuthor(comment)}`}
+            className="w-full rounded-lg border border-[#30384A] bg-[#10131B] p-2.5 text-sm text-white"
+          />
+          <div className="flex items-center gap-2">
+            <button
+              type="submit"
+              disabled={savingEdit || !editText.trim()}
+              className="rounded-lg bg-[#8B7CFF] px-3 py-1.5 text-xs font-semibold text-[#0B0D12] disabled:opacity-50"
+            >
+              {savingEdit ? "Saving..." : "Save"}
+            </button>
+            <button
+              type="button"
+              disabled={savingEdit}
+              onClick={() => {
+                setEditing(false);
+                setEditText(comment.content);
+                setError(null);
+              }}
+              className="rounded-lg border border-[#30384A] px-3 py-1.5 text-xs text-[#9AA3B2] hover:text-white disabled:opacity-50"
+            >
+              Cancel
+            </button>
+          </div>
+        </form>
+      ) : (
+        <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-[#D4D8E1]">
+          {comment.content}
+        </p>
+      )}
 
       <div className="mt-3 flex flex-wrap items-center gap-3">
         <button
@@ -123,6 +226,31 @@ function CommentThread({
               ? `View ${replies.length} repl${replies.length === 1 ? "y" : "ies"}`
               : "View replies"}
         </button>
+        {canManage && !editing && (
+          <>
+            <button
+              type="button"
+              disabled={deletingComment}
+              onClick={() => {
+                setEditText(comment.content);
+                setEditing(true);
+                setError(null);
+              }}
+              className="inline-flex items-center gap-1 text-xs text-[#9AA3B2] hover:text-white disabled:opacity-50"
+            >
+              <Pencil size={12} /> Edit
+            </button>
+            <button
+              type="button"
+              disabled={deletingComment}
+              onClick={() => void handleDelete()}
+              className="inline-flex items-center gap-1 text-xs text-rose-300 hover:text-rose-200 disabled:opacity-50"
+            >
+              <Trash2 size={12} />
+              {deletingComment ? "Deleting..." : "Delete"}
+            </button>
+          </>
+        )}
       </div>
 
       {replying && (
@@ -154,9 +282,23 @@ function CommentThread({
               comment={reply}
               postId={postId}
               depth={depth + 1}
+              currentUser={currentUser}
               isAuthenticated={isAuthenticated}
               onRequireLogin={onRequireLogin}
               onReplyCreated={onReplyCreated}
+              onCommentUpdated={(updatedReply) =>
+                setReplies((current) =>
+                  current.map((item) =>
+                    item._id === updatedReply._id ? updatedReply : item,
+                  ),
+                )
+              }
+              onCommentDeleted={(deletedReplyId) => {
+                setReplies((current) =>
+                  current.filter((item) => item._id !== deletedReplyId),
+                );
+                onCommentDeleted(deletedReplyId);
+              }}
             />
           ))}
         </div>
@@ -347,6 +489,7 @@ export default function PostDetailPage() {
                     key={comment._id}
                     comment={comment}
                     postId={postId}
+                    currentUser={user}
                     isAuthenticated={isAuthenticated}
                     onRequireLogin={() => navigate("/login")}
                     onReplyCreated={() =>
@@ -356,6 +499,26 @@ export default function PostDetailPage() {
                           : current,
                       )
                     }
+                    onCommentUpdated={(updatedComment) =>
+                      setComments((current) =>
+                        current.map((item) =>
+                          item._id === updatedComment._id ? updatedComment : item,
+                        ),
+                      )
+                    }
+                    onCommentDeleted={(deletedCommentId) => {
+                      setComments((current) =>
+                        current.filter((item) => item._id !== deletedCommentId),
+                      );
+                      setPost((current) =>
+                        current
+                          ? {
+                              ...current,
+                              commentsCount: Math.max(0, current.commentsCount - 1),
+                            }
+                          : current,
+                      );
+                    }}
                   />
                 ))
               )}
