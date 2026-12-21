@@ -7,6 +7,7 @@ import { Feed } from "../components/Feed";
 import {
   fetchCommunities,
   fetchFeedPosts,
+  filterFeedPosts,
   deletePost,
   toggleCommunityMembership,
   voteOnPost,
@@ -47,6 +48,7 @@ export default function HomePage() {
   const [isLoading, setIsLoading] = useState(true);
   const [apiUnavailable, setApiUnavailable] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -65,7 +67,7 @@ export default function HomePage() {
       })
       .catch((err) => {
         if (active) {
-          setErrorMessage(getApiErrorMessage(err, "Unable to load communities."));
+          setActionError(getApiErrorMessage(err, "Unable to load communities."));
         }
       });
     return () => {
@@ -82,7 +84,6 @@ export default function HomePage() {
       mode: activeMode,
       sort,
       community: selectedCommunity ?? undefined,
-      q: searchQuery.trim() || undefined,
     })
       .then((result) => {
         if (!active) return;
@@ -100,7 +101,7 @@ export default function HomePage() {
     return () => {
       active = false;
     };
-  }, [activeMode, sort, selectedCommunity, searchQuery]);
+  }, [activeMode, sort, selectedCommunity]);
 
   async function handleVote(postId: string, nextVote: VoteValue) {
     if (!isAuthenticated) {
@@ -111,6 +112,7 @@ export default function HomePage() {
     const previous = posts.find((post) => post._id === postId);
     if (!previous || previous.userVote === nextVote || pendingVotes.current.has(postId)) return;
 
+    setActionError(null);
     const optimisticScore = previous.score + nextVote - previous.userVote;
     pendingVotes.current.add(postId);
     setPosts((current) =>
@@ -128,7 +130,7 @@ export default function HomePage() {
           ? { ...post, score: previous.score, userVote: previous.userVote }
           : post
       ));
-      setErrorMessage(getApiErrorMessage(err, "Failed to update vote."));
+      setActionError(getApiErrorMessage(err, "Failed to update vote."));
     } finally {
       pendingVotes.current.delete(postId);
     }
@@ -145,10 +147,11 @@ export default function HomePage() {
 
     const nextJoined = !joinedIds[communityId];
     if (community.isCreator && !nextJoined) {
-      setErrorMessage("Community creators cannot leave their own community.");
+      setActionError("Community creators cannot leave their own community.");
       return;
     }
 
+    setActionError(null);
     setJoinedIds((prev) => ({
       ...prev,
       [communityId]: nextJoined,
@@ -166,16 +169,17 @@ export default function HomePage() {
         ...prev,
         [communityId]: !nextJoined,
       }));
-      setErrorMessage(getApiErrorMessage(err, "Failed to update membership."));
+      setActionError(getApiErrorMessage(err, "Failed to update membership."));
     }
   }
 
   async function handleDeletePost(postId: string) {
+    setActionError(null);
     try {
       await deletePost(postId);
       setPosts((current) => current.filter((post) => post._id !== postId));
     } catch (err) {
-      setErrorMessage(getApiErrorMessage(err, "Failed to remove post."));
+      setActionError(getApiErrorMessage(err, "Failed to remove post."));
     }
   }
 
@@ -193,6 +197,7 @@ export default function HomePage() {
     navigate(`/c/${normalizedName}`);
   }
 
+  const visiblePosts = filterFeedPosts(posts, searchQuery);
   const activeCommunity = communities.find(
     (c) => c.normalizedName === selectedCommunity
   );
@@ -214,17 +219,36 @@ export default function HomePage() {
       selectedCommunity={selectedCommunity}
       communities={communities}
       joinedIds={joinedIds}
-      postCount={posts.length}
+      postCount={visiblePosts.length}
       onSelectMode={setActiveMode}
       onSelectCommunity={handleOpenCommunity}
       onToggleJoin={handleToggleJoin}
     >
+      {actionError && (
+        <div
+          role="alert"
+          className="nexus-card"
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: "0.75rem",
+            padding: "0.75rem 1rem",
+            borderColor: "var(--color-danger)",
+            color: "var(--color-danger)",
+            fontSize: "0.875rem",
+          }}
+        >
+          {actionError}
+          <button type="button" onClick={() => setActionError(null)}>Dismiss</button>
+        </div>
+      )}
       <Feed
         title={headerTitle}
         subtitle={headerSubtitle}
         mode={activeMode}
         sort={sort}
-        posts={posts}
+        posts={visiblePosts}
         joinedIds={joinedIds}
         isLoading={isLoading}
         apiUnavailable={apiUnavailable}
