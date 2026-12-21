@@ -12,27 +12,17 @@ import {
 
 const router = Router();
 
-// Create a vote or update an existing vote.
-router.post(
-  "/",
-  authenticate,
-  requireTrustedOrigin,
-  castVoteController,
-);
 
-// Remove the current user's vote.
-router.delete(
-  "/:targetType/:targetId",
-  authenticate,
-  requireTrustedOrigin,
-  removeVoteController,
-);
+router.get("/:targetType/:targetId", authenticate, getVoteSummaryController);
 
-// Get the score and current user's vote.
-router.get(
-  "/:targetType/:targetId",
-  authenticate,
-  getVoteSummaryController,
-);
+// All routes below this point require authentication
+// and a trusted origin.
+router.use(authenticate, requireTrustedOrigin);
+
+// Create or update a vote
+router.post("/", castVoteController);
+
+// Remove the current user's vote
+router.delete("/:targetType/:targetId", removeVoteController);
 
 export default router;
