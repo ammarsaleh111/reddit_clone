@@ -3,6 +3,7 @@ import { Comment } from "../../models/Comment.js";
 import { Post } from "../../models/Post.js";
 import { Community } from "../../models/Community.js";
 import { AppError } from "../../lib/AppError.js";
+import { getTargetVoteStates } from "../votes/vote.service.js";
 
 interface CreateCommentInput {
   authorId: string;
@@ -56,7 +57,8 @@ export async function createComment(
 // Get top-level comments belonging to a post
 export async function getPostComments(
   postId: string,
-  pagination: PaginationInput
+  pagination: PaginationInput,
+  userId?: string,
 ) {
   const { page, limit } = pagination;
   const skip = (page - 1) * limit;
@@ -88,8 +90,9 @@ export async function getPostComments(
     }),
   ]);
 
+  const votes = await getTargetVoteStates("comment", comments.map(comment => comment._id), userId);
   return {
-    comments,
+    comments: comments.map(comment => ({ ...comment.toObject(), ...votes.get(String(comment._id)) })),
     pagination: {
       page,
       limit,
@@ -102,7 +105,8 @@ export async function getPostComments(
 // Get replies belonging to a comment
 export async function getCommentReplies(
   commentId: string,
-  pagination: PaginationInput
+  pagination: PaginationInput,
+  userId?: string,
 ) {
   const { page, limit } = pagination;
   const skip = (page - 1) * limit;
@@ -132,8 +136,9 @@ export async function getCommentReplies(
     }),
   ]);
 
+  const votes = await getTargetVoteStates("comment", replies.map(comment => comment._id), userId);
   return {
-    replies,
+    replies: replies.map(comment => ({ ...comment.toObject(), ...votes.get(String(comment._id)) })),
     pagination: {
       page,
       limit,

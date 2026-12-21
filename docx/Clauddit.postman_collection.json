@@ -518,7 +518,7 @@
             "method": "GET",
             "header": [],
             "url": "{{baseUrl}}/comments/posts/{{postId}}?page=1&limit=20",
-            "description": "Public. List top-level comments."
+            "description": "Optional session. List top-level comments. Returns score and userVote with each result."
           }
         },
         {
@@ -527,7 +527,7 @@
             "method": "GET",
             "header": [],
             "url": "{{baseUrl}}/comments/{{commentId}}/replies?page=1&limit=20",
-            "description": "Public. List children of a comment."
+            "description": "Optional session. List children of a comment. Returns score and userVote with each result."
           }
         },
         {

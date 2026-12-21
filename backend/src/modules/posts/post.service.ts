@@ -57,6 +57,7 @@ interface PostViewerDto {
   canEdit: boolean;
   editableUntil: string | null;
   canDelete: boolean;
+  canModerateComments: boolean;
 }
 
 export interface PostSummaryDto {
@@ -320,6 +321,7 @@ function buildViewer(row: PostLean, ctx: HydrationContext): PostViewerDto | null
         ? new Date(row.createdAt.getTime() + windowSeconds * 1000).toISOString()
         : null,
     canDelete: isAuthor || isCommunityCreator || auth.role === "admin",
+    canModerateComments: isCommunityCreator,
   };
 }
 

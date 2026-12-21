@@ -1,7 +1,9 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import {
   ArrowLeft,
+  ChevronUp,
+  ChevronDown,
   ExternalLink,
   MessageSquare,
   Pencil,
@@ -10,6 +12,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import { getApiErrorMessage } from "../../services/authservices";
+import { setVote, type VoteValue } from "../../services/voteService";
 import {
   createComment,
   deleteComment,
@@ -18,7 +21,7 @@ import {
   updateComment,
   type Comment,
 } from "../../features/comments/services/commentService";
-import { deletePost, fetchPost, getCommunity, updatePost, summarizePost } from "../services/feedService";
+import { deletePost, fetchPost, updatePost, summarizePost } from "../services/feedService";
 import type { FeedPost } from "../types/feed.types";
 
 function getCommentAuthor(comment: Comment): string {
@@ -79,11 +82,34 @@ function CommentThread({
   const [editText, setEditText] = useState(comment.content);
   const [savingEdit, setSavingEdit] = useState(false);
   const [deletingComment, setDeletingComment] = useState(false);
+  const [voting, setVoting] = useState(false);
+  const votePending = useRef(false);
   const [error, setError] = useState<string | null>(null);
 
   const canManage = isAuthenticated && isCommentOwner(comment, currentUser);
   const isEdited =
     Boolean(comment.updatedAt) && comment.updatedAt !== comment.createdAt;
+
+  async function handleVote(direction: 1 | -1) {
+    if (!isAuthenticated) { onRequireLogin(); return; }
+    if (votePending.current) return;
+    const previousVote = comment.userVote ?? 0;
+    const previousScore = comment.score ?? 0;
+    const nextVote: VoteValue = previousVote === direction ? 0 : direction;
+    votePending.current = true;
+    setVoting(true);
+    setError(null);
+    onCommentUpdated({ ...comment, userVote: nextVote, score: previousScore + nextVote - previousVote });
+    try {
+      await setVote("comment", comment._id, nextVote);
+    } catch (err) {
+      onCommentUpdated({ ...comment, userVote: previousVote, score: previousScore });
+      setError(getApiErrorMessage(err, "Unable to update comment vote."));
+    } finally {
+      votePending.current = false;
+      setVoting(false);
+    }
+  }
 
   async function toggleReplies() {
     if (!repliesLoaded) {
@@ -207,6 +233,11 @@ function CommentThread({
       )}
 
       <div className="mt-3 flex flex-wrap items-center gap-3">
+        <div className="inline-flex items-center gap-1 rounded-lg border border-[#30384A] bg-[#10131B] text-xs">
+          <button type="button" aria-label="Upvote comment" aria-pressed={comment.userVote === 1} disabled={voting || editing || deletingComment} onClick={() => void handleVote(1)} className={"rounded-l-lg p-2 " + (comment.userVote === 1 ? "text-[#A99BFF]" : "text-[#A7B0C0] hover:text-white")}><ChevronUp size={16} /></button>
+          <span aria-label="Comment score" aria-live="polite" className="min-w-5 text-center font-semibold">{comment.score ?? 0}</span>
+          <button type="button" aria-label="Downvote comment" aria-pressed={comment.userVote === -1} disabled={voting || editing || deletingComment} onClick={() => void handleVote(-1)} className={"rounded-r-lg p-2 " + (comment.userVote === -1 ? "text-rose-400" : "text-[#A7B0C0] hover:text-white")}><ChevronDown size={16} /></button>
+        </div>
         <button
           type="button"
           onClick={() => {
@@ -231,7 +262,7 @@ function CommentThread({
         {canManage && !editing && (
             <button
               type="button"
-              disabled={deletingComment}
+              disabled={deletingComment || voting}
               onClick={() => {
                 setEditText(comment.content);
                 setEditing(true);
@@ -242,10 +273,10 @@ function CommentThread({
               <Pencil size={12} /> Edit
             </button>
         )}
-        {(canManage || canModerate) && !editing && (
+        {(canManage || (isAuthenticated && canModerate)) && !editing && (
             <button
               type="button"
-              disabled={deletingComment}
+              disabled={deletingComment || voting}
               onClick={() => void handleDelete()}
               className="inline-flex items-center gap-1 text-xs text-rose-300 hover:text-rose-200 disabled:opacity-50"
             >
@@ -314,7 +345,6 @@ export default function PostDetailPage() {
   const { postId = "" } = useParams<{ postId: string }>();
   const navigate = useNavigate();
   const { user, isAuthenticated } = useAuth();
-  const [canModerate, setCanModerate] = useState(false);
   const [editingPost, setEditingPost] = useState(false);
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
@@ -332,14 +362,12 @@ export default function PostDetailPage() {
   useEffect(() => {
     let active = true;
     setLoading(true);
-    setCanModerate(false);
     setEditingPost(false);
     setSummary("");
     Promise.all([fetchPost(postId), listPostComments(postId)])
       .then(([loadedPost, result]) => {
         if (!active) return;
         setPost(loadedPost);
-        if (loadedPost.community) void getCommunity(loadedPost.community.name).then(c => { if (active) setCanModerate(Boolean(c.isCreator)); }).catch(() => undefined);
         setComments(result.comments);
       })
       .catch((err) => {
@@ -540,7 +568,7 @@ export default function PostDetailPage() {
                     postId={postId}
                     currentUser={user}
                     isAuthenticated={isAuthenticated}
-              canModerate={canModerate}
+                    canModerate={Boolean(post.canModerateComments)}
                     onRequireLogin={() => navigate("/login")}
                     onReplyCreated={() =>
                       setPost((current) =>

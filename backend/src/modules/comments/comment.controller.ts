@@ -57,7 +57,7 @@ export const getPostCommentsController: RequestHandler = async (
     const { postId } = postIdSchema.parse(req.params);
     const pagination = paginationSchema.parse(req.query);
 
-    const result = await getPostComments(postId, pagination);
+    const result = await getPostComments(postId, pagination, req.auth?.userId);
 
     res.status(200).json({
       success: true,
@@ -78,7 +78,7 @@ export const getCommentRepliesController: RequestHandler = async (
     const { id } = commentIdSchema.parse(req.params);
     const pagination = paginationSchema.parse(req.query);
 
-    const result = await getCommentReplies(id, pagination);
+    const result = await getCommentReplies(id, pagination, req.auth?.userId);
 
     res.status(200).json({
       success: true,

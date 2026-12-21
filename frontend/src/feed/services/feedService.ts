@@ -40,7 +40,7 @@ interface ApiPost {
   score: number;
   commentCount: number;
   createdAt: string;
-  viewer: { vote: VoteValue; canDelete: boolean; canEdit?: boolean } | null;
+  viewer: { vote: VoteValue; canDelete: boolean; canEdit?: boolean; canModerateComments?: boolean } | null;
 }
 
 function toFeedCommunity(community: ApiCommunity): FeedCommunity {
@@ -83,6 +83,7 @@ function toFeedPost(post: ApiPost): FeedPost {
     userVote: post.viewer?.vote ?? 0,
     canDelete: post.viewer?.canDelete ?? false,
     canEdit: post.viewer?.canEdit ?? false,
+    canModerateComments: post.viewer?.canModerateComments ?? false,
     createdAt: post.createdAt,
   };
 }

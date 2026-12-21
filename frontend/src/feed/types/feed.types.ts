@@ -38,6 +38,7 @@ export interface FeedPost {
   userVote: VoteValue;
   canDelete?: boolean;
   canEdit?: boolean;
+  canModerateComments?: boolean;
   isSaved?: boolean;
   createdAt: string;
 }

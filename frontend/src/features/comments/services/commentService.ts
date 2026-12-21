@@ -1,4 +1,5 @@
 import api from "../../../services/api";
+import type { VoteValue } from "../../../services/voteService";
 
 export interface Comment {
   _id: string;
@@ -8,6 +9,8 @@ export interface Comment {
   content: string;
   createdAt: string;
   updatedAt?: string;
+  score?: number;
+  userVote?: VoteValue;
 }
 
 interface Pagination {

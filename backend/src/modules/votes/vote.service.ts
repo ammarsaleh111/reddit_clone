@@ -156,3 +156,30 @@ export async function getVoteSummary(
     userVote,
   };
 }
+
+/** Load scores and the viewer's vote for a page of targets in two queries. */
+export async function getTargetVoteStates(
+  targetType: TargetType,
+  ids: mongoose.Types.ObjectId[],
+  userId?: string,
+) {
+  const states = new Map<string, { score: number; userVote: -1 | 0 | 1 }>();
+  if (!ids.length) return states;
+  const [scores, votes] = await Promise.all([
+    Vote.aggregate<{ _id: mongoose.Types.ObjectId; score: number }>([
+      { $match: { targetType, target: { $in: ids } } },
+      { $group: { _id: "$target", score: { $sum: "$value" } } },
+    ]),
+    userId ? Vote.find({ user: userId, targetType, target: { $in: ids } }).select("target value").lean() : [],
+  ]);
+  for (const id of ids) states.set(String(id), { score: 0, userVote: 0 });
+  for (const score of scores) {
+    const state = states.get(String(score._id));
+    if (state) state.score = score.score;
+  }
+  for (const vote of votes) {
+    const state = states.get(String(vote.target));
+    if (state) state.userVote = vote.value === 1 ? 1 : -1;
+  }
+  return states;
+}

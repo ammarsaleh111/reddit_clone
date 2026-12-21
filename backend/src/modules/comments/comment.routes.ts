@@ -2,6 +2,7 @@
 import { Router } from "express";
 
 import { authenticate } from "../../middleware/authenticate.js";
+import { optionalAuthenticate } from "../../middleware/optionalAuthenticate.js";
 import { requireTrustedOrigin } from "../../middleware/requireTrustedOrigin.js";
 
 import {
@@ -16,9 +17,9 @@ const router = Router();
 
 // Public routes (no login required)
 
-router.get("/posts/:postId", getPostCommentsController);
+router.get("/posts/:postId", optionalAuthenticate, getPostCommentsController);
 
-router.get("/:id/replies", getCommentRepliesController);
+router.get("/:id/replies", optionalAuthenticate, getCommentRepliesController);
 
 // Protected routes (login required)
 
