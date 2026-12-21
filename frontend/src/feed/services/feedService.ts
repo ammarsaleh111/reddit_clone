@@ -163,7 +163,11 @@ export async function fetchFeedPosts(params: {
         sort: params.sort,
       });
 
-  const query = params.q?.trim().toLowerCase();
+  return filterFeedPosts(posts, params.q);
+}
+
+export function filterFeedPosts(posts: FeedPost[], searchQuery?: string): FeedPost[] {
+  const query = searchQuery?.trim().toLowerCase();
   if (!query) return posts;
   return posts.filter(
     (post) =>

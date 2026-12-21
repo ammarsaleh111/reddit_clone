@@ -40,8 +40,8 @@ export function Navbar({ searchQuery, onSearchChange }: NavbarProps) {
           type="search"
           value={searchQuery}
           onChange={(e) => onSearchChange(e.target.value)}
-          placeholder="Search posts, communities, or authors..."
-          aria-label="Search posts, communities, or authors"
+          placeholder="Filter feed by post, community, or author..."
+          aria-label="Filter feed by post, community, or author"
           style={{
             width: "100%",
             padding: "0.55rem 2.25rem 0.55rem 2.4rem",
