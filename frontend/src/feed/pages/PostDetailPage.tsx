@@ -18,7 +18,7 @@ import {
   updateComment,
   type Comment,
 } from "../../features/comments/services/commentService";
-import { deletePost, fetchPost } from "../services/feedService";
+import { deletePost, fetchPost, getCommunity, updatePost, summarizePost } from "../services/feedService";
 import type { FeedPost } from "../types/feed.types";
 
 function getCommentAuthor(comment: Comment): string {
@@ -50,6 +50,7 @@ interface CommentThreadProps {
   depth?: number;
   currentUser: { _id?: string; id?: string; username?: string } | null | undefined;
   isAuthenticated: boolean;
+  canModerate: boolean;
   onRequireLogin: () => void;
   onReplyCreated: () => void;
   onCommentUpdated: (updated: Comment) => void;
@@ -62,6 +63,7 @@ function CommentThread({
   depth = 0,
   currentUser,
   isAuthenticated,
+  canModerate,
   onRequireLogin,
   onReplyCreated,
   onCommentUpdated,
@@ -227,7 +229,6 @@ function CommentThread({
               : "View replies"}
         </button>
         {canManage && !editing && (
-          <>
             <button
               type="button"
               disabled={deletingComment}
@@ -240,6 +241,8 @@ function CommentThread({
             >
               <Pencil size={12} /> Edit
             </button>
+        )}
+        {(canManage || canModerate) && !editing && (
             <button
               type="button"
               disabled={deletingComment}
@@ -249,7 +252,6 @@ function CommentThread({
               <Trash2 size={12} />
               {deletingComment ? "Deleting..." : "Delete"}
             </button>
-          </>
         )}
       </div>
 
@@ -284,6 +286,7 @@ function CommentThread({
               depth={depth + 1}
               currentUser={currentUser}
               isAuthenticated={isAuthenticated}
+              canModerate={canModerate}
               onRequireLogin={onRequireLogin}
               onReplyCreated={onReplyCreated}
               onCommentUpdated={(updatedReply) =>
@@ -311,6 +314,13 @@ export default function PostDetailPage() {
   const { postId = "" } = useParams<{ postId: string }>();
   const navigate = useNavigate();
   const { user, isAuthenticated } = useAuth();
+  const [canModerate, setCanModerate] = useState(false);
+  const [editingPost, setEditingPost] = useState(false);
+  const [title, setTitle] = useState("");
+  const [content, setContent] = useState("");
+  const [savingPost, setSavingPost] = useState(false);
+  const [summary, setSummary] = useState("");
+  const [summarizing, setSummarizing] = useState(false);
   const [post, setPost] = useState<FeedPost | null>(null);
   const [comments, setComments] = useState<Comment[]>([]);
   const [commentBody, setCommentBody] = useState("");
@@ -321,10 +331,15 @@ export default function PostDetailPage() {
 
   useEffect(() => {
     let active = true;
+    setLoading(true);
+    setCanModerate(false);
+    setEditingPost(false);
+    setSummary("");
     Promise.all([fetchPost(postId), listPostComments(postId)])
       .then(([loadedPost, result]) => {
         if (!active) return;
         setPost(loadedPost);
+        if (loadedPost.community) void getCommunity(loadedPost.community.name).then(c => { if (active) setCanModerate(Boolean(c.isCreator)); }).catch(() => undefined);
         setComments(result.comments);
       })
       .catch((err) => {
@@ -336,7 +351,7 @@ export default function PostDetailPage() {
     return () => {
       active = false;
     };
-  }, [postId]);
+  }, [postId, isAuthenticated]);
 
   async function handleCommentSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -361,6 +376,29 @@ export default function PostDetailPage() {
     } finally {
       setSubmitting(false);
     }
+  }
+
+  async function savePost(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!post || savingPost) return;
+    setSavingPost(true);
+    setError(null);
+    try {
+      setPost(await updatePost(post._id, { title, ...(post.type === "text" ? { body: content } : { url: content }) }));
+      setEditingPost(false);
+      setSummary("");
+    } catch (err) { setError(getApiErrorMessage(err, "Unable to edit post.")); }
+    finally { setSavingPost(false); }
+  }
+
+  async function handleSummary() {
+    if (!post || summarizing) return;
+    if (!isAuthenticated) { navigate("/login"); return; }
+    setSummarizing(true);
+    setError(null);
+    try { setSummary(await summarizePost(post._id)); }
+    catch (err) { setError(getApiErrorMessage(err, "Unable to summarize post.")); }
+    finally { setSummarizing(false); }
   }
 
   async function handleDeletePost() {
@@ -437,6 +475,17 @@ export default function PostDetailPage() {
               <p className="mt-5 flex items-center gap-2 border-t border-[#30384A] pt-4 text-sm text-[#9AA3B2]">
                 <MessageSquare size={15} /> {post.commentsCount} comments
               </p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                {post.canEdit && !editingPost && <button className="rounded-lg border p-2" onClick={() => { setTitle(post.title); setContent(post.type === "text" ? post.body ?? "" : post.url ?? ""); setEditingPost(true); }}>Edit post</button>}
+                <button className="rounded-lg border p-2" disabled={summarizing} onClick={() => void handleSummary()}>{summarizing ? "Summarizing..." : "Summarize post"}</button>
+              </div>
+              {editingPost && <form onSubmit={savePost} className="mt-3 grid gap-2">
+                <input aria-label="Post title" required value={title} onChange={e => setTitle(e.target.value)} className="rounded border bg-[#10131B] p-2" />
+                <textarea aria-label={post.type === "text" ? "Post body" : "Post URL"} required value={content} onChange={e => setContent(e.target.value)} className="rounded border bg-[#10131B] p-2" />
+                <button disabled={savingPost} className="rounded bg-[#8B7CFF] p-2 text-black">Save changes</button>
+                <button type="button" disabled={savingPost} onClick={() => setEditingPost(false)}>Cancel</button>
+              </form>}
+              {summary && <section className="mt-4 rounded border p-3"><h2 className="font-semibold">AI summary</h2><p className="whitespace-pre-wrap">{summary}</p></section>}
               {post.canDelete && (
                 <button
                   type="button"
@@ -491,6 +540,7 @@ export default function PostDetailPage() {
                     postId={postId}
                     currentUser={user}
                     isAuthenticated={isAuthenticated}
+              canModerate={canModerate}
                     onRequireLogin={() => navigate("/login")}
                     onReplyCreated={() =>
                       setPost((current) =>

@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useAuth } from "../../../context/AuthContext";
 import { getApiErrorMessage } from "../../../services/authservices";
@@ -25,6 +25,10 @@ export default function CommunityPage() {
   const { isAuthenticated } = useAuth();
   const [community, setCommunity] = useState<FeedCommunity | null>(null);
   const [posts, setPosts] = useState<FeedPost[]>([]);
+  const [nextCursor, setNextCursor] = useState<string | null>(null);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const pageGeneration = useRef(0);
+  const morePending = useRef(false);
   const [sort, setSort] = useState<FeedSort>("popular");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -34,13 +38,19 @@ export default function CommunityPage() {
 
   useEffect(() => {
     let active = true;
+    pageGeneration.current++;
+    morePending.current = false;
+    setLoadingMore(false);
+    setNextCursor(null);
+    setPosts([]);
     setLoading(true);
     setError(null);
     Promise.all([getCommunity(name), fetchCommunityPosts(name, sort)])
       .then(([details, communityPosts]) => {
         if (!active) return;
         setCommunity(details);
-        setPosts(communityPosts);
+        setPosts(communityPosts.posts);
+        setNextCursor(communityPosts.nextCursor);
         setEditName(details.name);
         setEditDescription(details.description ?? "");
       })
@@ -54,6 +64,26 @@ export default function CommunityPage() {
       active = false;
     };
   }, [name, sort]);
+
+  async function loadMore() {
+    if (!nextCursor || morePending.current) return;
+    const generation = pageGeneration.current;
+    morePending.current = true;
+    setLoadingMore(true);
+    try {
+      const result = await fetchCommunityPosts(name, sort, nextCursor);
+      if (generation !== pageGeneration.current) return;
+      setPosts(current => [...current, ...result.posts.filter(post => !current.some(existing => existing._id === post._id))]);
+      setNextCursor(result.nextCursor);
+    } catch (err) {
+      if (generation === pageGeneration.current) setError(getApiErrorMessage(err, "Unable to load more posts."));
+    } finally {
+      if (generation === pageGeneration.current) {
+        morePending.current = false;
+        setLoadingMore(false);
+      }
+    }
+  }
 
   async function handleToggleJoin() {
     if (!isAuthenticated) {
@@ -287,6 +317,7 @@ export default function CommunityPage() {
                   />
                 ))
               )}
+      {nextCursor && <button type="button" disabled={loadingMore} onClick={() => void loadMore()} className="rounded-lg border border-[#353C50] px-4 py-3 text-sm text-white disabled:opacity-50">{loadingMore ? "Loading..." : "Load more posts"}</button>}
             </section>
           </>
         )}

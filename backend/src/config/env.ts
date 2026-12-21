@@ -22,8 +22,8 @@ const envSchema = z.object({
     z.string().trim().min(1).optional(),
   ),
   GEMINI_MODEL: z.preprocess(
-    (value) => (value === "" || value === undefined ? "gemini-3.8-flash" : value),
-    z.string().trim().min(1).default("gemini-3.8-flash"),
+    (value) => (value === "" || value === undefined ? "gemini-3.5-flash-lite" : value),
+    z.string().trim().min(1).default("gemini-3.5-flash-lite"),
   ),
 });
 

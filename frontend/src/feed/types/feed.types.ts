@@ -37,6 +37,7 @@ export interface FeedPost {
   commentsCount: number;
   userVote: VoteValue;
   canDelete?: boolean;
+  canEdit?: boolean;
   isSaved?: boolean;
   createdAt: string;
 }

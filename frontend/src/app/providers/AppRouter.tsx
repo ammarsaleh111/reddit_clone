@@ -1,4 +1,5 @@
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import ChatPage from "../../features/chat/ChatPage";
 import ProtectedRoute from "../../components/guards/ProtectedRoute";
 import LoginPage from "../../features/auth/pages/LoginPage";
 import RegisterPage from "../../features/auth/pages/RegisterPage";
@@ -56,6 +57,9 @@ export default function AppRouter() {
 
         {/* Global Search route */}
         <Route path="/search" element={<SearchPage />} />
+
+        <Route path="/chat" element={<ProtectedRoute><ChatPage key="inbox" /></ProtectedRoute>} />
+        <Route path="/chat/:username" element={<ProtectedRoute><ChatPage /></ProtectedRoute>} />
 
         {/* Fallback route */}
         <Route path="*" element={<Navigate to="/" replace />} />

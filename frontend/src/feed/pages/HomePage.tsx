@@ -36,6 +36,10 @@ export default function HomePage() {
   const navigate = useNavigate();
 
   const [posts, setPosts] = useState<FeedPost[]>([]);
+  const [nextCursor, setNextCursor] = useState<string | null>(null);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const pageGeneration = useRef(0);
+  const morePending = useRef(false);
   const pendingVotes = useRef(new Set<string>());
   const [communities, setCommunities] = useState<FeedCommunity[]>([]);
   const [joinedIds, setJoinedIds] = useState<Record<string, boolean>>({});
@@ -77,6 +81,11 @@ export default function HomePage() {
 
   useEffect(() => {
     let active = true;
+    pageGeneration.current++;
+    morePending.current = false;
+    setLoadingMore(false);
+    setNextCursor(null);
+    setPosts([]);
     setIsLoading(true);
     setErrorMessage(null);
 
@@ -87,7 +96,8 @@ export default function HomePage() {
     })
       .then((result) => {
         if (!active) return;
-        setPosts(result);
+        setPosts(result.posts);
+        setNextCursor(result.nextCursor);
         setApiUnavailable(false);
       })
       .catch((err) => {
@@ -102,6 +112,26 @@ export default function HomePage() {
       active = false;
     };
   }, [activeMode, sort, selectedCommunity]);
+
+  async function loadMore() {
+    if (!nextCursor || morePending.current) return;
+    const generation = pageGeneration.current;
+    morePending.current = true;
+    setLoadingMore(true);
+    try {
+      const result = await fetchFeedPosts({ mode: activeMode, sort, community: selectedCommunity ?? undefined, cursor: nextCursor });
+      if (generation !== pageGeneration.current) return;
+      setPosts(current => [...current, ...result.posts.filter(post => !current.some(existing => existing._id === post._id))]);
+      setNextCursor(result.nextCursor);
+    } catch (err) {
+      if (generation === pageGeneration.current) setActionError(getApiErrorMessage(err, "Unable to load more posts."));
+    } finally {
+      if (generation === pageGeneration.current) {
+        morePending.current = false;
+        setLoadingMore(false);
+      }
+    }
+  }
 
   async function handleVote(postId: string, nextVote: VoteValue) {
     if (!isAuthenticated) {
@@ -262,6 +292,7 @@ export default function HomePage() {
         onSelectCommunity={(name) => navigate(`/c/${name}`)}
         onResetFilters={handleResetFilters}
       />
+      {nextCursor && <button type="button" disabled={loadingMore} onClick={() => void loadMore()} className="rounded-lg border border-[#353C50] px-4 py-3 text-sm text-white disabled:opacity-50">{loadingMore ? "Loading..." : "Load more posts"}</button>}
     </AppLayout>
   );
 }

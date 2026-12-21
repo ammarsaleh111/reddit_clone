@@ -15,7 +15,7 @@ import {
   listUserPosts,
   updatePost,
 } from "./post.service.js";
-import { summarizeUserPosts } from "./post-summary.service.js";
+import { summarizeUserPosts, summarizeSinglePost } from "./post-summary.service.js";
 
 export const createPostController: RequestHandler = asyncHandler(
   async (req, res) => {
@@ -108,3 +108,8 @@ export const summarizeMyPostsController: RequestHandler = asyncHandler(
     res.status(200).json({ data });
   },
 );
+export const summarizePostController: RequestHandler = asyncHandler(async (req, res) => {
+  const postId = String(req.params.postId ?? "");
+  await getPost(postId, requireAuthContext(req));
+  res.json({ data: await summarizeSinglePost(postId) });
+});

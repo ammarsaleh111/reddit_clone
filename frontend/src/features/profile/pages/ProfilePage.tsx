@@ -391,6 +391,7 @@ export default function ProfilePage() {
                         : "Follow"}
                   </button>
                 )}
+                {isAuthenticated && <Link to={isOwnProfile ? "/chat" : "/chat/" + encodeURIComponent(profile.username)} className="rounded-lg border border-[#353C50] px-4 py-2 text-xs font-semibold hover:border-[#8B7CFF]">{isOwnProfile ? "Messages" : "Chat"}</Link>}
                 <button
                   type="button"
                   onClick={handleCopyProfileLink}

@@ -12,6 +12,7 @@ import {
   listCommunityPostsController,
   listUserPostsController,
   summarizeMyPostsController,
+  summarizePostController,
   updatePostController,
 } from "./post.controller.js";
 
@@ -65,6 +66,7 @@ router.get(
   listCommunityPostsController,
 );
 
+router.post("/posts/:postId/summary", authenticate, requireTrustedOrigin, summaryLimiter, summarizePostController);
 router.get("/posts/:postId", optionalAuthenticate, getPostController);
 router.patch(
   "/posts/:postId",

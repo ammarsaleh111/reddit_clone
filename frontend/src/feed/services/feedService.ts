@@ -40,7 +40,7 @@ interface ApiPost {
   score: number;
   commentCount: number;
   createdAt: string;
-  viewer: { vote: VoteValue; canDelete: boolean } | null;
+  viewer: { vote: VoteValue; canDelete: boolean; canEdit?: boolean } | null;
 }
 
 function toFeedCommunity(community: ApiCommunity): FeedCommunity {
@@ -82,6 +82,7 @@ function toFeedPost(post: ApiPost): FeedPost {
     commentsCount: post.commentCount,
     userVote: post.viewer?.vote ?? 0,
     canDelete: post.viewer?.canDelete ?? false,
+    canEdit: post.viewer?.canEdit ?? false,
     createdAt: post.createdAt,
   };
 }
@@ -141,30 +142,20 @@ export async function toggleCommunityMembership(
   }
 }
 
-async function fetchPostList(path: string, params: Record<string, string>) {
-  const { data } = await api.get<{ data: ApiPost[] }>(path, {
-    params: { ...params, limit: "50" },
-  });
-  return data.data.map(toFeedPost);
+export interface PostPage {
+  posts: FeedPost[];
+  nextCursor: string | null;
 }
-
-export async function fetchFeedPosts(params: {
-  mode: FeedMode;
-  sort: FeedSort;
-  community?: string;
-  q?: string;
-}): Promise<FeedPost[]> {
-  const posts = params.community
-    ? await fetchPostList(
-        `/v1/communities/${encodeURIComponent(params.community)}/posts`,
-        { sort: params.sort },
-      )
-    : await fetchPostList("/v1/feed", {
-        tab: params.mode,
-        sort: params.sort,
-      });
-
-  return filterFeedPosts(posts, params.q);
+async function fetchPostList(path: string, params: Record<string, string>, cursor?: string): Promise<PostPage> {
+  const { data } = await api.get<{ data: ApiPost[]; page: { nextCursor: string | null } }>(path, {
+    params: { ...params, limit: 20, cursor },
+  });
+  return { posts: data.data.map(toFeedPost), nextCursor: data.page.nextCursor };
+}
+export async function fetchFeedPosts(params: { mode: FeedMode; sort: FeedSort; community?: string; cursor?: string }): Promise<PostPage> {
+  return params.community
+    ? fetchPostList("/v1/communities/" + encodeURIComponent(params.community) + "/posts", { sort: params.sort }, params.cursor)
+    : fetchPostList("/v1/feed", { tab: params.mode, sort: params.sort }, params.cursor);
 }
 
 export function filterFeedPosts(posts: FeedPost[], searchQuery?: string): FeedPost[] {
@@ -183,10 +174,11 @@ export function filterFeedPosts(posts: FeedPost[], searchQuery?: string): FeedPo
 export async function fetchCommunityPosts(
   name: string,
   sort: FeedSort = "popular",
-): Promise<FeedPost[]> {
+  cursor?: string,
+): Promise<PostPage> {
   return fetchPostList(
     `/v1/communities/${encodeURIComponent(name)}/posts`,
-    { sort },
+    { sort }, cursor,
   );
 }
 
@@ -230,4 +222,14 @@ export async function deletePost(postId: string): Promise<void> {
 
 export function voteOnPost(postId: string, value: VoteValue): Promise<void> {
   return setVote("post", postId, value);
+}
+
+export async function updatePost(postId: string, payload: { title: string; body?: string; url?: string }): Promise<FeedPost> {
+  const { data } = await api.patch<{ data: ApiPost }>("/v1/posts/" + encodeURIComponent(postId), payload);
+  return toFeedPost(data.data);
+}
+
+export async function summarizePost(postId: string): Promise<string> {
+  const { data } = await api.post<{ data: { summary: string } }>("/v1/posts/" + encodeURIComponent(postId) + "/summary", {}, { timeout: 35000 });
+  return data.data.summary;
 }
