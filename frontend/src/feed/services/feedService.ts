@@ -1,4 +1,5 @@
 import api from "../../services/api";
+import { setVote } from "../../services/voteService";
 import type {
   FeedCommunity,
   FeedMode,
@@ -227,18 +228,6 @@ export async function deletePost(postId: string): Promise<void> {
   await api.delete(`/v1/posts/${encodeURIComponent(postId)}`);
 }
 
-export async function voteOnPost(
-  postId: string,
-  value: VoteValue,
-): Promise<void> {
-  if (value === 0) {
-    await api.delete(`/votes/post/${encodeURIComponent(postId)}`);
-    return;
-  }
-
-  await api.post("/votes", {
-    targetType: "post",
-    target: postId,
-    value,
-  });
+export function voteOnPost(postId: string, value: VoteValue): Promise<void> {
+  return setVote("post", postId, value);
 }

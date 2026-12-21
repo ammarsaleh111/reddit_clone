@@ -1,6 +1,8 @@
+import type { VoteValue } from "../../services/voteService";
+
 export type FeedMode = "for-you" | "following";
 export type FeedSort = "popular" | "latest" | "oldest";
-export type VoteValue = 1 | -1 | 0;
+export type { VoteValue };
 
 export interface FeedAuthor {
   _id: string;

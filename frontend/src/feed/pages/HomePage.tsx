@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { AppLayout } from "../../components/layout/AppLayout";
 import { useAuth } from "../../context/AuthContext";
 import { getApiErrorMessage } from "../../services/authservices";
+import { setVote } from "../../services/voteService";
 import { Feed } from "../components/Feed";
 import {
   fetchCommunities,
@@ -10,7 +11,6 @@ import {
   filterFeedPosts,
   deletePost,
   toggleCommunityMembership,
-  voteOnPost,
 } from "../services/feedService";
 import type {
   FeedCommunity,
@@ -123,7 +123,7 @@ export default function HomePage() {
     );
 
     try {
-      await voteOnPost(postId, nextVote);
+      await setVote("post", postId, nextVote);
     } catch (err) {
       setPosts((current) => current.map((post) =>
         post._id === postId && post.userVote === nextVote && post.score === optimisticScore
