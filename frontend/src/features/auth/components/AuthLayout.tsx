@@ -1,4 +1,6 @@
 import type { ReactNode } from "react";
+import { Link } from "react-router-dom";
+import { Hexagon } from "lucide-react";
 import "./AuthLayout.css";
 
 interface AuthLayoutProps {
@@ -10,10 +12,10 @@ interface AuthLayoutProps {
 function AuthLayout({ title, subtitle, children }: AuthLayoutProps) {
   return (
     <div className="auth-page">
-      <div className="auth-brand">
-        <div className="auth-logo">C</div>
-        <span>Connect</span>
-      </div>
+      <Link to="/" className="auth-brand" aria-label="Clauddit home">
+        <div className="auth-logo"><Hexagon size={22} /></div>
+        <span>Clauddit</span>
+      </Link>
 
       <div className="auth-container">
         <div className="auth-heading">
@@ -25,7 +27,7 @@ function AuthLayout({ title, subtitle, children }: AuthLayoutProps) {
       </div>
 
       <p className="auth-footer">
-        © 2026 Connect. All rights reserved.
+        © 2026 Clauddit.
       </p>
     </div>
   );

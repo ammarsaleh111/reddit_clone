@@ -75,7 +75,7 @@ function LoginPage() {
           </div>
 
           <div>
-            <div className="text-2xl font-bold tracking-[0.16em]">NEXUS</div>
+            <div className="text-2xl font-bold tracking-[0.16em]">Clauddit</div>
           </div>
         </div>
 
@@ -87,7 +87,7 @@ function LoginPage() {
             </h1>
 
             <p className="mt-2 text-sm text-[#9298A8]">
-              Enter your credentials to access the network.
+              Sign in to your Clauddit account.
             </p>
           </div>
 

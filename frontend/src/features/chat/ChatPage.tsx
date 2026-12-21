@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import api from '../../services/api'
 import { getApiErrorMessage } from '../../services/authservices'
@@ -22,6 +22,13 @@ function Conversation({ username }: { username?: string }) {
   const [sending, setSending] = useState(false)
   const [error, setError] = useState('')
   const [refresh, setRefresh] = useState(0)
+  const [loading, setLoading] = useState(true)
+  const messageList = useRef<HTMLDivElement>(null)
+  const latestId = messages.at(-1)?.id
+  useEffect(() => {
+    const list = messageList.current
+    if (list) list.scrollTop = list.scrollHeight
+  }, [latestId])
 
   useEffect(() => {
     let active = true
@@ -39,6 +46,8 @@ function Conversation({ username }: { username?: string }) {
         }
       } catch (err) {
         if (active) setError(getApiErrorMessage(err, 'Unable to load chat.'))
+      } finally {
+        if (active) setLoading(false)
       }
     }
     void load()
@@ -81,14 +90,15 @@ function Conversation({ username }: { username?: string }) {
           <nav className="rounded-xl border border-[#30384A] bg-[#151923] p-3">
             {users.length === 0 && (
               <p className="text-sm text-[#9AA3B2]">
-                No conversations yet. Open a user profile to start a chat.
+                {loading ? 'Loading conversations…' : 'No conversations yet.'} <Link className="text-[#A99BFF]" to="/search?type=users">Find people</Link>.
               </p>
             )}
             {users.map((user) => (
               <Link
                 key={user.username}
                 to={'/chat/' + encodeURIComponent(user.username)}
-                className="block rounded-lg p-2 hover:bg-[#292444]"
+                aria-current={user.username === username ? "page" : undefined}
+                className={"block rounded-lg p-3 hover:bg-[#292444] " + (user.username === username ? "bg-[#292444] font-semibold" : "")}
               >
                 @{user.username}
               </Link>
@@ -103,9 +113,11 @@ function Conversation({ username }: { username?: string }) {
                 @{username}
               </Link>
               <div
+                ref={messageList}
                 className="my-4 flex max-h-[60vh] min-h-60 flex-col gap-2 overflow-y-auto"
                 aria-live="polite"
               >
+                {messages.length === 0 && <p className="text-center text-sm text-[#A0A6B5]">{loading ? "Loading messages…" : "Start the conversation."}</p>}
                 {messages.map((message) => (
                   <div
                     key={message.id}
@@ -138,7 +150,7 @@ function Conversation({ username }: { username?: string }) {
                   disabled={sending || !text.trim()}
                   className="rounded-lg bg-[#8B7CFF] px-4 text-black disabled:opacity-50"
                 >
-                  Send
+                  {sending ? "Sending…" : "Send"}
                 </button>
               </form>
             </section>

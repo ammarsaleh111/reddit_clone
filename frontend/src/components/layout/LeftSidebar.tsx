@@ -4,7 +4,6 @@ import {
   ChevronDown,
   ChevronRight,
   Compass,
-  Hexagon,
   Home,
   Plus,
   Settings,
@@ -73,48 +72,7 @@ export function LeftSidebar({
       }}
     >
       <div>
-        {/* Brand */}
-        <Link
-          to="/"
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: "0.625rem",
-            height: "4rem",
-            padding: "0 1.25rem",
-            borderBottom: "1px solid var(--color-border)",
-            textDecoration: "none",
-            color: "var(--color-content)",
-          }}
-        >
-          <span
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              justifyContent: "center",
-              width: "2rem",
-              height: "2rem",
-              borderRadius: "0.5rem",
-              background: "var(--color-accent-subdued)",
-              color: "var(--color-accent)",
-            }}
-          >
-            <Hexagon size={17} />
-          </span>
-          <span style={{ fontSize: "1.0625rem", fontWeight: 600 }}>Clauddit</span>
-          <span
-            style={{
-              padding: "0.125rem 0.375rem",
-              borderRadius: "0.25rem",
-              background: "var(--color-accent-subdued)",
-              color: "var(--color-accent-hover)",
-              fontSize: "0.6875rem",
-              fontWeight: 600,
-            }}
-          >
-            PRO
-          </span>
-        </Link>
+        <h2 className="nexus-label" style={{ padding: "1.25rem 1rem 0" }}>Your feed</h2>
 
         {/* Primary Feed Modes & Create Post */}
         <nav style={{ padding: "1rem", display: "grid", gap: "0.25rem" }}>

@@ -14,6 +14,7 @@ import communityRoutes from "./modules/communities/community.routes.js";
 import postRoutes from "./modules/posts/post.routes.js";
 import userRoutes from "./modules/users/user.routes.js";
 import chatRoutes from "./modules/chat/chat.routes.js";
+import searchRoutes from "./modules/search/search.routes.js";
 
 const app = express();
 
@@ -48,6 +49,7 @@ app.get("/api/health", (_req, res) => {
 app.use("/api/auth", authRoutes);
 app.use("/api/users", userRoutes);
 app.use("/api/chat", chatRoutes);
+app.use("/api/search", searchRoutes);
 app.use("/api/comments", commentRoutes);
 app.use("/api/votes", voteRoutes);
 

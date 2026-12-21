@@ -37,6 +37,7 @@ export function PostCard({
   onOpenPost,
 }: PostCardProps) {
   const [copied, setCopied] = useState(false);
+  const [shareError, setShareError] = useState(false);
   const [saved, setSaved] = useState(Boolean(post.isSaved));
 
   const formattedDate = new Date(post.createdAt).toLocaleDateString("en-US", {
@@ -51,9 +52,14 @@ export function PostCard({
 
   async function handleShare() {
     const url = `${window.location.origin}/post/${post._id}`;
-    await navigator.clipboard?.writeText(url);
-    setCopied(true);
-    window.setTimeout(() => setCopied(false), 1800);
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopied(true);
+      setShareError(false);
+      window.setTimeout(() => setCopied(false), 1800);
+    } catch {
+      setShareError(true);
+    }
   }
 
   const domain =
@@ -62,7 +68,7 @@ export function PostCard({
   const community = post.community;
 
   return (
-    <article className="nexus-card" style={{ padding: "1.25rem" }}>
+    <article className="nexus-card post-card">
       {/* Header */}
       <div
         style={{
@@ -71,6 +77,7 @@ export function PostCard({
           justifyContent: "space-between",
           gap: "0.75rem",
           marginBottom: "0.75rem",
+          flexWrap: "wrap",
         }}
       >
         <div
@@ -279,6 +286,7 @@ export function PostCard({
         </a>
       )}
 
+      {shareError && <p role="alert" className="mb-2 text-sm text-rose-300">Could not copy link. Open the post to share its URL.</p>}
       {/* Action Footer */}
       <div
         style={{
@@ -286,6 +294,7 @@ export function PostCard({
           alignItems: "center",
           justifyContent: "space-between",
           gap: "0.75rem",
+          flexWrap: "wrap",
         }}
       >
         <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>

@@ -109,7 +109,7 @@ function RegisterPage() {
           </div>
 
           <div>
-            <div className="text-xl font-bold tracking-[0.16em]">NEXUS</div>
+            <div className="text-xl font-bold tracking-[0.16em]">Clauddit</div>
         
           </div>
         </div>

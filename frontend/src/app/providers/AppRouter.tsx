@@ -1,4 +1,5 @@
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import SiteHeader from "../../components/layout/SiteHeader";
 import ChatPage from "../../features/chat/ChatPage";
 import ProtectedRoute from "../../components/guards/ProtectedRoute";
 import LoginPage from "../../features/auth/pages/LoginPage";
@@ -16,6 +17,8 @@ import PostDetailPage from "../../feed/pages/PostDetailPage";
 export default function AppRouter() {
   return (
     <BrowserRouter>
+      <SiteHeader />
+      <div id="page-content" tabIndex={-1}>
       <Routes>
         {/* Default Home Feed route */}
         <Route path="/" element={<HomePage />} />
@@ -64,6 +67,7 @@ export default function AppRouter() {
         {/* Fallback route */}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+      </div>
     </BrowserRouter>
   );
 }

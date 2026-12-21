@@ -30,9 +30,6 @@ export function FeedSortBar({
 }: FeedSortBarProps) {
   return (
     <section className="nexus-card" style={{ padding: "1.25rem 1.5rem" }}>
-      <div className="nexus-label" style={{ color: "var(--color-accent)" }}>
-        ● Live Pulse
-      </div>
       <h1 className="nexus-title" style={{ margin: "0.35rem 0 0" }}>
         {title}
       </h1>
@@ -59,6 +56,7 @@ export function FeedSortBar({
               <button
                 key={tab}
                 type="button"
+                aria-pressed={active}
                 onClick={() => onModeChange(tab)}
                 style={{
                   padding: "0.25rem 0 0.5rem",

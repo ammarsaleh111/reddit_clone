@@ -1,0 +1,745 @@
+{
+  "info": {
+    "name": "Clauddit API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Import into Postman. Log in before protected requests. Configure variables for demo content."
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5000/api"
+    },
+    {
+      "key": "origin",
+      "value": "http://localhost:5173"
+    },
+    {
+      "key": "username",
+      "value": "sample_user"
+    },
+    {
+      "key": "community",
+      "value": "webdev"
+    },
+    {
+      "key": "postId",
+      "value": ""
+    },
+    {
+      "key": "commentId",
+      "value": ""
+    },
+    {
+      "key": "targetId",
+      "value": ""
+    },
+    {
+      "key": "targetType",
+      "value": "post"
+    }
+  ],
+  "item": [
+    {
+      "name": "System",
+      "item": [
+        {
+          "name": "GET /health",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/health",
+            "description": "Public. API readiness."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Authentication",
+      "item": [
+        {
+          "name": "POST /auth/register",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/register",
+            "description": "Origin. Create account and session.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"sample_user\",\n  \"email\": \"user@example.com\",\n  \"password\": \"ExamplePass123\"\n}"
+            }
+          }
+        },
+        {
+          "name": "POST /auth/login",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/login",
+            "description": "Origin. Create authenticated session.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"user@example.com\",\n  \"password\": \"ExamplePass123\"\n}"
+            }
+          }
+        },
+        {
+          "name": "POST /auth/logout",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/logout",
+            "description": "Origin. Revoke session and clear cookie."
+          }
+        },
+        {
+          "name": "GET /auth/me",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/auth/me",
+            "description": "Session. Current user."
+          }
+        },
+        {
+          "name": "GET /auth/google",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/auth/google",
+            "description": "Public. Redirect to Google OAuth."
+          }
+        },
+        {
+          "name": "GET /auth/google/callback",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/auth/google/callback",
+            "description": "Public. OAuth callback; code/state provided by Google."
+          }
+        },
+        {
+          "name": "POST /auth/password-change/request-otp",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/password-change/request-otp",
+            "description": "Session. Send email verification code."
+          }
+        },
+        {
+          "name": "POST /auth/password-change/confirm",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/password-change/confirm",
+            "description": "Session. Verify six-digit code and change password.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"123456\",\n  \"newPassword\": \"NewExamplePass123\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Users",
+      "item": [
+        {
+          "name": "GET /users/{{username}}",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/users/{{username}}",
+            "description": "Public. Public profile."
+          }
+        },
+        {
+          "name": "GET /users/{{username}}/comments",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/users/{{username}}/comments",
+            "description": "Public. Authored comments."
+          }
+        },
+        {
+          "name": "GET /users/{{username}}/communities",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/users/{{username}}/communities",
+            "description": "Public. Joined communities."
+          }
+        },
+        {
+          "name": "GET /users/{{username}}/followers",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/users/{{username}}/followers",
+            "description": "Public. Followers."
+          }
+        },
+        {
+          "name": "GET /users/{{username}}/following",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/users/{{username}}/following",
+            "description": "Public. Following."
+          }
+        },
+        {
+          "name": "PATCH /users/me",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/users/me",
+            "description": "Session. Update profile.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bio\": \"Web development student\",\n  \"avatar\": null\n}"
+            }
+          }
+        },
+        {
+          "name": "POST /users/{{username}}/follow",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              }
+            ],
+            "url": "{{baseUrl}}/users/{{username}}/follow",
+            "description": "Session. Follow target user."
+          }
+        },
+        {
+          "name": "DELETE /users/{{username}}/follow",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              }
+            ],
+            "url": "{{baseUrl}}/users/{{username}}/follow",
+            "description": "Session. Unfollow target user."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Communities",
+      "item": [
+        {
+          "name": "GET /v1/communities",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/v1/communities?sort=popular&limit=20",
+            "description": "Optional. List communities with cursor pagination."
+          }
+        },
+        {
+          "name": "POST /v1/communities",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/v1/communities",
+            "description": "Session. Create community.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"webdev\",\n  \"description\": \"Web development discussion\"\n}"
+            }
+          }
+        },
+        {
+          "name": "GET /v1/communities/{{community}}",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/v1/communities/{{community}}",
+            "description": "Optional. Community details and viewer permissions."
+          }
+        },
+        {
+          "name": "PATCH /v1/communities/{{community}}",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/v1/communities/{{community}}",
+            "description": "Creator. Edit community.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"description\": \"Updated description\"\n}"
+            }
+          }
+        },
+        {
+          "name": "DELETE /v1/communities/{{community}}",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              }
+            ],
+            "url": "{{baseUrl}}/v1/communities/{{community}}",
+            "description": "Creator. Remove community and associated content."
+          }
+        },
+        {
+          "name": "PUT /v1/communities/{{community}}/membership",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              }
+            ],
+            "url": "{{baseUrl}}/v1/communities/{{community}}/membership",
+            "description": "Session. Join community."
+          }
+        },
+        {
+          "name": "DELETE /v1/communities/{{community}}/membership",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              }
+            ],
+            "url": "{{baseUrl}}/v1/communities/{{community}}/membership",
+            "description": "Session. Leave community; creator cannot leave."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Posts and feed",
+      "item": [
+        {
+          "name": "GET /v1/feed",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/v1/feed?tab=for-you&sort=popular&limit=20",
+            "description": "Optional. For-you or following feed, sorting and cursor pagination."
+          }
+        },
+        {
+          "name": "GET /v1/communities/{{community}}/posts",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/v1/communities/{{community}}/posts?sort=latest&limit=20",
+            "description": "Optional. Community posts by cursor."
+          }
+        },
+        {
+          "name": "POST /v1/communities/{{community}}/posts",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/v1/communities/{{community}}/posts",
+            "description": "Session. Publish text or link post.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"text\",\n  \"title\": \"Sample post\",\n  \"body\": \"Sample content\"\n}"
+            }
+          }
+        },
+        {
+          "name": "POST /v1/posts",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/v1/posts",
+            "description": "Session. Publish to own profile.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"text\",\n  \"title\": \"Profile post\",\n  \"body\": \"Sample content\"\n}"
+            }
+          }
+        },
+        {
+          "name": "GET /v1/users/{{username}}/posts",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/v1/users/{{username}}/posts?sort=latest&limit=20",
+            "description": "Optional. Profile posts by cursor."
+          }
+        },
+        {
+          "name": "GET /v1/posts/{{postId}}",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/v1/posts/{{postId}}",
+            "description": "Optional. Post details with viewer permissions."
+          }
+        },
+        {
+          "name": "PATCH /v1/posts/{{postId}}",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/v1/posts/{{postId}}",
+            "description": "Author. Edit title, body or url.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Edited title\",\n  \"body\": \"Edited body\"\n}"
+            }
+          }
+        },
+        {
+          "name": "DELETE /v1/posts/{{postId}}",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              }
+            ],
+            "url": "{{baseUrl}}/v1/posts/{{postId}}",
+            "description": "Author / creator. Remove post."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Comments",
+      "item": [
+        {
+          "name": "GET /comments/posts/{{postId}}",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/comments/posts/{{postId}}?page=1&limit=20",
+            "description": "Public. List top-level comments."
+          }
+        },
+        {
+          "name": "GET /comments/{{commentId}}/replies",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/comments/{{commentId}}/replies?page=1&limit=20",
+            "description": "Public. List children of a comment."
+          }
+        },
+        {
+          "name": "POST /comments",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/comments",
+            "description": "Session. Create root comment; parent is optional for reply.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"post\": \"{{postId}}\",\n  \"content\": \"Example comment\"\n}"
+            }
+          }
+        },
+        {
+          "name": "PATCH /comments/{{commentId}}",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/comments/{{commentId}}",
+            "description": "Author. Edit own comment.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"content\": \"Edited comment\"\n}"
+            }
+          }
+        },
+        {
+          "name": "DELETE /comments/{{commentId}}",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              }
+            ],
+            "url": "{{baseUrl}}/comments/{{commentId}}",
+            "description": "Author / creator. Soft-delete comment."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Votes",
+      "item": [
+        {
+          "name": "POST /votes",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/votes",
+            "description": "Session. Set vote value to 1 or -1.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"targetType\": \"post\",\n  \"target\": \"{{postId}}\",\n  \"value\": 1\n}"
+            }
+          }
+        },
+        {
+          "name": "GET /votes/{{targetType}}/{{targetId}}",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/votes/{{targetType}}/{{targetId}}",
+            "description": "Session. Score, upvotes, downvotes, userVote."
+          }
+        },
+        {
+          "name": "DELETE /votes/{{targetType}}/{{targetId}}",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              }
+            ],
+            "url": "{{baseUrl}}/votes/{{targetType}}/{{targetId}}",
+            "description": "Session. Remove own vote."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Search",
+      "item": [
+        {
+          "name": "GET /search/communities",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/search/communities?q=web&page=1&limit=20",
+            "description": "Public. Search name/description."
+          }
+        },
+        {
+          "name": "GET /search/users",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/search/users?q=sample&page=1&limit=20",
+            "description": "Public. Search active usernames."
+          }
+        }
+      ]
+    },
+    {
+      "name": "AI",
+      "item": [
+        {
+          "name": "POST /v1/posts/{{postId}}/summary",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              }
+            ],
+            "url": "{{baseUrl}}/v1/posts/{{postId}}/summary",
+            "description": "Session. Summarize selected post; three summary requests/hour."
+          }
+        },
+        {
+          "name": "POST /v1/users/me/posts/summary",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              }
+            ],
+            "url": "{{baseUrl}}/v1/users/me/posts/summary",
+            "description": "Session. Summarize up to 30 own posts; shared summary rate limit."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Chat",
+      "item": [
+        {
+          "name": "GET /chat",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/chat",
+            "description": "Session. List users with whom caller has messages."
+          }
+        },
+        {
+          "name": "GET /chat/{{username}}",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/chat/{{username}}",
+            "description": "Session. Read latest 100 messages for caller and target."
+          }
+        },
+        {
+          "name": "POST /chat/{{username}}",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/chat/{{username}}",
+            "description": "Session. Send private message (1\u20132000 chars).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"text\": \"Hello!\"\n}"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
