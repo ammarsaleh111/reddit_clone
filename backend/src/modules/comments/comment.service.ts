@@ -143,19 +143,6 @@ export async function getCommentReplies(
   };
 }
 
-// Get one comment
-export async function getCommentById(commentId: string) {
-  const comment = await Comment.findOne({
-    _id: commentId,
-    deletedAt: null,
-  }).populate("author", "username");
-
-  if (!comment) {
-    throw new AppError(404, "Comment not found");
-  }
-
-  return comment;
-}
 
 // Edit a comment
 export async function updateComment(
