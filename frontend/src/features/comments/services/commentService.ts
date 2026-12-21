@@ -7,6 +7,7 @@ export interface Comment {
   author: { _id: string; username: string } | string | null;
   content: string;
   createdAt: string;
+  updatedAt?: string;
 }
 
 interface Pagination {
@@ -50,4 +51,20 @@ export async function createComment(
   });
 
   return data.data.comment;
+}
+
+export async function updateComment(
+  commentId: string,
+  content: string,
+): Promise<Comment> {
+  const { data } = await api.patch<CommentResponse>(
+    `/comments/${encodeURIComponent(commentId)}`,
+    { content },
+  );
+
+  return data.data.comment;
+}
+
+export async function deleteComment(commentId: string): Promise<void> {
+  await api.delete(`/comments/${encodeURIComponent(commentId)}`);
 }
